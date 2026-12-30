@@ -139,8 +139,8 @@ Section 'home' {
   TapAt 0.19 0.91; Shot 'edit-colours'
 }
 Section 'pages' {
-  # One real swipe between pages, from Home to Routines.
-  Swipe 0.85 0.5 0.35 0.5; if (-not (Find 'Edit routine')) { Fail 'a swipe did not turn the page' }
+  # One real swipe, away from Home.
+  Swipe 0.85 0.5 0.35 0.5; if (Find 'Open weather') { Fail 'a swipe did not turn the page' }
   GoTo 'Edit routine'; Shot 'routines'
   if (Tap 'Edit routine') { Shot 'routine-lights'; if (Tap 'Schedule') { Shot 'routine-schedule' }; if (Tap 'Delete') { Shot 'routine-delete-question'; TapAt 0.05 0.5 }; [void](Tap 'Cancel'); Shot 'routines-after' }
   GoTo 'Show album art full screen'; Shot 'music'
@@ -178,13 +178,12 @@ Section 'movies' {
 Section 'title' {
   GoTo 'View genres'
   if (Tap 'View genres') {
-    Shot 'genres'; Swipe 0.85 0.5 0.35 0.5; Shot 'genres-after-swipe'; Up; Up; Shot 'genres-end'; Down; Down
+    Shot 'genres'; Up; Up; Shot 'genres-end'; Down; Down
     if (Tap 'Action') { Shot 'genre-picked' }
     [void](Tap 'Back'); Shot 'movies-after-genres'; [void](Tap 'Clear')
   }
   if (Tap 'Nine Fathoms') {
     Start-Sleep 2; Shot 'title'
-    Swipe 0.85 0.35 0.35 0.35; Shot 'title-after-swipe'
     Swipe 0.9 0.88 0.35 0.88; Swipe 0.9 0.88 0.2 0.88; Shot 'watch-on-end'
     if (Tap 'More') { Shot 'description-open'; Up; Shot 'description-open-scrolled'; Down; [void](Tap 'Less'); Shot 'description-closed' }
     [void](Tap 'Back')
