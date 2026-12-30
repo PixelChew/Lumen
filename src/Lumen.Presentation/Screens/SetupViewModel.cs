@@ -5,7 +5,7 @@ using Lumen.Presentation.Lights;
 
 namespace Lumen.Presentation.Screens;
 
-public enum SetupStep { Welcome, SignIn, NoLights, Choose, Group, Weather }
+public enum SetupStep { Welcome, SignIn, NoLights, Choose, Group, Weather, Restored }
 
 /// <summary>Why the setup pages are open. Settings reuses some of them.</summary>
 public enum SetupReason { First, SignInAgain, Lights, Place }
@@ -70,14 +70,17 @@ public sealed partial class SetupViewModel : ObservableObject
     private readonly LightsController _lights;
     private readonly Settings _before;
     private readonly Action<Settings?> _finish;
+    private readonly Func<string, Task<BackupResult>>? _restore;
+    private bool _isRestoring;
     private readonly CancellationTokenSource _stop = new();
     private int _search;
     private Place? _place;
 
     /// <param name="finish">Called once, with the new settings, or null when nothing was changed.</param>
-    internal SetupViewModel(SetupReason reason, AppServices services, IUiThread ui, LightsController lights, Settings settings, Action<Settings?> finish)
+    internal SetupViewModel(SetupReason reason, AppServices services, IUiThread ui, LightsController lights, Settings settings, Action<Settings?> finish,
+        Func<string, Task<BackupResult>>? restore = null)
     {
-        (Reason, _services, _ui, _lights, _before, _finish) = (reason, services, ui, lights, settings, finish);
+        (Reason, _services, _ui, _lights, _before, _finish, _restore) = (reason, services, ui, lights, settings, finish, restore);
         ShowPlace(settings.PlaceName ?? "", "");
         lights.Changed += RefreshLooks;
         Step = reason switch
@@ -108,6 +111,8 @@ public sealed partial class SetupViewModel : ObservableObject
     /// <summary>Says which place will be used, so towns with the same name can be told apart.</summary>
     [ObservableProperty] public partial string PlaceNote { get; private set; } = "";
     [ObservableProperty] public partial IReadOnlyList<Place> Places { get; private set; } = [];
+    /// <summary>What was restored and what was left out.</summary>
+    [ObservableProperty] public partial string RestoredText { get; private set; } = "";
 
     public string Title => Step switch
     {
@@ -116,13 +121,16 @@ public sealed partial class SetupViewModel : ObservableObject
         SetupStep.Choose => "Choose lights",
         SetupStep.Group => "Group lights",
         SetupStep.Weather => "Weather",
+        SetupStep.Restored => "Backup restored",
         _ => "Welcome to Lumen",
     };
 
     public bool CanGoBack => Step is SetupStep.Choose or SetupStep.Group or SetupStep.Weather;
     public bool HasNext => Step is SetupStep.Choose or SetupStep.Group;
     public string NextText => Step == SetupStep.Group && Reason == SetupReason.Lights ? "Done" : "Next";
-    public bool HasDots => Reason == SetupReason.First && Step != SetupStep.Welcome;
+    public bool HasDots => Reason == SetupReason.First && Step is not (SetupStep.Welcome or SetupStep.Restored);
+    /// <summary>Only after signing in, so lights the account does not have can be left out.</summary>
+    public bool CanRestore => _restore is not null && Reason == SetupReason.First && Step == SetupStep.Choose;
     public int DotCount => Dots.Length;
     public int Dot => Step == SetupStep.NoLights ? 0 : Math.Max(0, Array.IndexOf(Dots, Step));
 
@@ -134,6 +142,7 @@ public sealed partial class SetupViewModel : ObservableObject
         OnPropertyChanged(nameof(HasNext));
         OnPropertyChanged(nameof(NextText));
         OnPropertyChanged(nameof(HasDots));
+        OnPropertyChanged(nameof(CanRestore));
         OnPropertyChanged(nameof(Dot));
         RefreshButtons();
     }
@@ -162,6 +171,7 @@ public sealed partial class SetupViewModel : ObservableObject
 
     public void Back()
     {
+        if (_isRestoring) return;
         switch (Step)
         {
             case SetupStep.Choose when Reason == SetupReason.First: Step = SetupStep.SignIn; break;
@@ -225,6 +235,40 @@ public sealed partial class SetupViewModel : ObservableObject
         // Signing in again replaces the old account.
         catch (Exception e) { Log.Warning("Setup", "Sign out did not finish", e); }
         _ui.Post(() => Step = SetupStep.SignIn);
+    }
+
+    // ---- Restoring a backup ----
+
+    public async Task RestoreBackupAsync(string path)
+    {
+        if (!CanRestore || IsBusy) return;
+        (IsBusy, _isRestoring, Problem) = (true, true, "");
+        RefreshButtons();
+        BackupResult result;
+        try { result = await _restore!(path).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return; }
+        catch (Exception e)
+        {
+            Log.Warning("Setup", "Could not restore backup", e);
+            result = new BackupResult(false, "Couldn't restore backup");
+        }
+        _ui.Post(() =>
+        {
+            (IsBusy, _isRestoring) = (false, false);
+            if (result.Succeeded)
+            {
+                RestoredText = result.Message;
+                Step = SetupStep.Restored;
+            }
+            else Problem = result.Message;
+            RefreshButtons();
+        });
+    }
+
+    /// <summary>The Done button after restoring. The backup is already saved.</summary>
+    public void FinishRestore()
+    {
+        if (Step == SetupStep.Restored) Finish(null);
     }
 
     // ---- Choosing lights ----
@@ -344,7 +388,7 @@ public sealed partial class SetupViewModel : ObservableObject
         var ticked = Groups.Count(g => g.IsTicked);
         CanGroup = Step == SetupStep.Group && ticked > 1;
         GroupText = $"Group ({ticked})";
-        CanGoNext = Step == SetupStep.Group || (Step == SetupStep.Choose && Bulbs.Any(b => b.IsChosen));
+        CanGoNext = !_isRestoring && (Step == SetupStep.Group || (Step == SetupStep.Choose && Bulbs.Any(b => b.IsChosen)));
     }
 
     private void RefreshLooks()

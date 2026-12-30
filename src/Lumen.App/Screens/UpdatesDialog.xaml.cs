@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Lumen.App.Screens;
 
-/// <summary>Shows how updates are going, and takes the key for suggestions. The key is never shown again.</summary>
+/// <summary>Shows how updates are going, and turns automatic updates on and off.</summary>
 public sealed partial class UpdatesDialog : ContentDialog
 {
     private readonly IUpdates _updates;
@@ -16,9 +16,8 @@ public sealed partial class UpdatesDialog : ContentDialog
         Opened += (_, _) => _updates.Changed += OnChanged;
         Closed += (_, _) => _updates.Changed -= OnChanged;
         ShowNow();
-        if (!updates.HasKey) return;
-        SecondaryButtonText = "Remove key";
-        Key.PlaceholderText = "Key saved (enter new key to replace)";
+        Automatic.IsOn = updates.IsAutomatic;
+        ShowWhen();
     }
 
     /// <summary>True when the user tapped What's new and wants to open the update notes.</summary>
@@ -44,6 +43,16 @@ public sealed partial class UpdatesDialog : ContentDialog
         (Bar.Value, Step.Text) = (progress.Percent, progress.Step);
     }
 
+    private void OnAutomatic(object sender, RoutedEventArgs e)
+    {
+        _updates.IsAutomatic = Automatic.IsOn;
+        ShowWhen();
+    }
+
+    private void ShowWhen() => When.Text = _updates.IsAutomatic
+        ? "New releases install automatically from 2 to 5 AM."
+        : "Lumen only updates when you tap Check now. It then installs the newest release and restarts.";
+
     private void OnCheck(object sender, RoutedEventArgs e) => _updates.CheckNow();
 
     private void OnWhatsNew(object sender, RoutedEventArgs e)
@@ -51,23 +60,4 @@ public sealed partial class UpdatesDialog : ContentDialog
         WantsNews = true;
         Hide();
     }
-
-    private void OnKeyChanged(object sender, RoutedEventArgs e) => IsPrimaryButtonEnabled = Key.Password.Trim().Length > 0;
-
-    private async void OnSave(ContentDialog sender, ContentDialogButtonClickEventArgs args)
-    {
-        // Stays open until GitHub has accepted the key.
-        var wait = args.GetDeferral();
-        IsPrimaryButtonEnabled = false;
-        string? problem;
-        try { problem = await _updates.UseKeyAsync(Key.Password); }
-        catch (Exception) { problem = "Couldn't reach GitHub"; }
-        args.Cancel = problem is not null;
-        Problem.Text = problem ?? "";
-        Problem.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
-        IsPrimaryButtonEnabled = true;
-        wait.Complete();
-    }
-
-    private void OnRemove(ContentDialog sender, ContentDialogButtonClickEventArgs args) => _updates.RemoveKey();
 }

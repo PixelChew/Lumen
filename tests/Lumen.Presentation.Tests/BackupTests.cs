@@ -126,3 +126,148 @@ public sealed class BackupTests : IDisposable
         Assert.Equal(["b1", "b2"], t.Settings.Saved.Daylight.Order());
     }
 }
+
+/// <summary>A backup made with lights this account does not have, and restoring during first-time setup.</summary>
+public sealed class RestoreElsewhereTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("lumen-restore-setup").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private static readonly LightState On = new(true, 50, LightMode.Colour, 1, 2, 3, 0);
+
+    private static Routine Routine(string name, params string[] bulbs) => new(name, name, name, bulbs.ToDictionary(b => b, _ => On));
+
+    private static readonly Settings Saved = new()
+    {
+        Lights = [new Light("l1", "Desk", ["b1"]), new Light("g", "Ceiling", ["b2", "gone1"]), new Light("l3", "Porch", ["gone2"])],
+        PinnedLightIds = ["l3", "l1"],
+        BulbNames = new Dictionary<string, string> { ["gone1"] = "Left" },
+        Daylight = ["b1", "gone2"],
+        Routines = [Routine("Movie", "b1", "gone2"), Routine("Night", "gone2")],
+        PlaceName = "Sydney",
+    };
+
+    private async Task<string> ExportAsync(Settings settings)
+    {
+        var path = Path.Combine(_folder, "elsewhere.lumenbackup");
+        Assert.True((await new BackupService().ExportAsync(path, settings, "1.1.3")).Succeeded);
+        return path;
+    }
+
+    private static async Task<TestApp> StartAsync(Settings settings, bool signedIn = true)
+    {
+        var t = new TestApp { Backup = new BackupService(), Settings = new FakeSettings(settings) };
+        t.Bulbs.SignedIn = signedIn;
+        t.Bulbs.Add("b1");
+        t.Bulbs.Add("b2");
+        return await t.StartAsync();
+    }
+
+    private static async Task<BackupResult> RestoreAsync(TestApp t, string path)
+    {
+        var restoring = t.App.RestoreBackupAsync(path);
+        await t.Ui.UntilAsync(() => restoring.IsCompleted);
+        return await restoring;
+    }
+
+    private static async Task<Screens.SetupViewModel> ChooseStepAsync(TestApp t)
+    {
+        var setup = t.App.Setup!;
+        setup.Begin();
+        await t.Ui.UntilAsync(() => setup.Step == Screens.SetupStep.Choose);
+        return setup;
+    }
+
+    [Fact]
+    public async Task LightsNotOnTheAccountAreLeftOutAndNamed()
+    {
+        var path = await ExportAsync(Saved);
+        await using var t = await StartAsync(new Settings { Lights = [new Light("l1", "Desk", ["b1"])] });
+
+        var result = await RestoreAsync(t, path);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("Backup restored (2 lights, Sydney). Not on this account, so left out: Left in Ceiling, Porch, the Night routine", result.Message);
+        var kept = t.Settings.Saved;
+        Assert.Equal(["l1", "g"], kept.Lights.Select(l => l.Id));
+        Assert.Equal(["b2"], kept.Lights[1].BulbIds);
+        Assert.Equal(["l1"], kept.PinnedLightIds);
+        Assert.Equal(["b1"], kept.Daylight);
+        Assert.Empty(kept.BulbNames);
+        Assert.Equal(["b1"], Assert.Single(kept.Routines).Bulbs.Keys);
+        Assert.Equal(2, t.Tiles.Count());
+    }
+
+    [Fact]
+    public async Task ABackupFromAnotherAccountChangesNothing()
+    {
+        var path = await ExportAsync(new Settings { Lights = [new Light("x", "Elsewhere", ["gone"])] });
+        var before = new Settings { Lights = [new Light("l1", "Desk", ["b1"])] };
+        await using var t = await StartAsync(before);
+
+        var result = await RestoreAsync(t, path);
+
+        Assert.Equal((false, "None of the lights in this backup are on this account"), (result.Succeeded, result.Message));
+        Assert.Equal("Desk", Assert.Single(t.Settings.Saved.Lights).Name);
+    }
+
+    [Fact]
+    public async Task NothingIsLeftOutWhenTheAccountCannotBeAsked()
+    {
+        var path = await ExportAsync(Saved);
+        await using var t = await StartAsync(new Settings { Lights = [new Light("l1", "Desk", ["b1"])] });
+        t.Bulbs.Offline = true;
+
+        Assert.True((await RestoreAsync(t, path)).Succeeded);
+        Assert.Equal(3, t.Settings.Saved.Lights.Count);
+    }
+
+    [Fact]
+    public async Task FirstTimeSetupRestoresAfterSigningIn()
+    {
+        var path = await ExportAsync(Saved);
+        await using var t = await StartAsync(new Settings(), signedIn: false);
+        var setup = t.App.Setup!;
+        setup.Begin();
+        Assert.False(setup.CanRestore);
+        await setup.SignInAsync("name@example.com", "not-a-password", "");
+        await t.Ui.UntilAsync(() => setup.Step == Screens.SetupStep.Choose);
+        Assert.True(setup.CanRestore);
+
+        var restoring = setup.RestoreBackupAsync(path);
+        await t.Ui.UntilAsync(() => restoring.IsCompleted && setup.Step == Screens.SetupStep.Restored);
+
+        Assert.EndsWith("left out: Left in Ceiling, Porch, the Night routine", setup.RestoredText);
+        Assert.False(setup.CanGoBack || setup.HasNext || setup.HasDots || setup.CanRestore);
+        setup.FinishRestore();
+        Assert.Null(t.App.Setup);
+        Assert.True(t.App.IsMainShown);
+        Assert.Equal("Sydney", t.Settings.Saved.PlaceName);
+        Assert.Equal(["Desk", "Ceiling"], t.Tiles.Select(x => x.Name));
+    }
+
+    [Fact]
+    public async Task SetupStaysPutWhenTheBackupCannotBeUsed()
+    {
+        var path = Path.Combine(_folder, "bad.lumenbackup");
+        await File.WriteAllTextAsync(path, "{not json");
+        await using var t = await StartAsync(new Settings());
+        var setup = await ChooseStepAsync(t);
+
+        var restoring = setup.RestoreBackupAsync(path);
+        await t.Ui.UntilAsync(() => restoring.IsCompleted && setup.Problem.Length > 0);
+
+        Assert.Equal((Screens.SetupStep.Choose, "Invalid or corrupted backup file", true), (setup.Step, setup.Problem, setup.CanGoNext));
+        Assert.Equal(0, t.Settings.Saves);
+    }
+
+    [Fact]
+    public async Task ChangingLightsFromSettingsDoesNotOfferRestore()
+    {
+        await using var t = await StartAsync(new Settings { Lights = [new Light("l1", "Desk", ["b1"])] });
+        t.App.ChangeLights();
+        await t.Ui.UntilAsync(() => t.App.Setup!.Bulbs.Count == 2);
+        Assert.False(t.App.Setup!.CanRestore);
+    }
+}

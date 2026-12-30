@@ -15,23 +15,22 @@ public sealed class UpdaterTests : IDisposable
     private readonly Clock _clock = new(new(2026, 12, 28, 14, 0, 0, TimeSpan.Zero));
     private readonly Source _source = new();
     private readonly Installer _installer = new();
-    private readonly Secrets _secrets = new() { Values = { [Updater.SecretName] = "key" } };
     private int _closed;
 
     private Updater Make(string? installed = null) =>
-        new(_source, _installer, _secrets, _clock, installed ?? Old, _folder, () => _closed++);
+        new(_source, _installer, _clock, installed ?? Old, _folder, () => _closed++);
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Fact]
     public async Task The_notes_are_new_until_read()
     {
-        using var updater = new Updater(_source, _installer, _secrets, _clock, Old, _folder, () => { }, "1.0.2");
+        using var updater = new Updater(_source, _installer, _clock, Old, _folder, () => { }, "1.0.2");
         Assert.True(updater.HasNews);
         Assert.Equal([new NewsLine("Music", true), new NewsLine("A change", false)], await updater.NewsAsync());
         updater.NewsRead();
         Assert.False(updater.HasNews);
-        using var next = new Updater(_source, _installer, _secrets, _clock, New, _folder, () => { }, "1.0.3");
+        using var next = new Updater(_source, _installer, _clock, New, _folder, () => { }, "1.0.3");
         Assert.True(next.HasNews);
     }
 
@@ -198,16 +197,6 @@ public sealed class UpdaterTests : IDisposable
     }
 
     [Fact]
-    public async Task Updates_need_no_key()
-    {
-        _secrets.Values.Clear();
-        _source.Latest = new(New, true);
-        using var updater = Make();
-        Assert.True(await updater.StepAsync());
-        Assert.Equal([New], _installer.Installed);
-    }
-
-    [Fact]
     public async Task Nothing_published_means_nothing_to_install()
     {
         _source.Latest = null;
@@ -226,18 +215,76 @@ public sealed class UpdaterTests : IDisposable
         Assert.Equal("Could not check for updates", updater.Status);
     }
 
-    [Fact]
-    public async Task Only_a_key_that_works_is_kept()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Nothing_installs_by_itself_while_automatic_updates_are_off(bool isImmediate)
     {
-        _secrets.Values.Clear();
+        _source.Latest = new(New, isImmediate);
+        using (var before = Make())
+        {
+            Assert.True(before.IsAutomatic);
+            before.IsAutomatic = false;
+        }
+        // The choice survives a restart.
         using var updater = Make();
-        _source.Error = new KeyRefusedException();
-        Assert.Equal("GitHub did not accept the key", await updater.UseKeyAsync("bad"));
-        Assert.False(updater.HasKey);
-        Assert.NotNull(await updater.UseKeyAsync("has\nlines"));
+        Assert.False(updater.IsAutomatic);
+        foreach (var hour in new[] { 1, 2, 3, 4, 14 })
+        {
+            _clock.Now = new(2026, 12, 29, hour, 0, 0, TimeSpan.Zero);
+            Assert.False(await updater.StepAsync());
+        }
+        Assert.Empty(_installer.Built);
+        Assert.Empty(_installer.Installed);
+        Assert.Equal("A new version is out. Check now installs it", updater.Status);
+    }
+
+    [Fact]
+    public async Task A_version_already_fetched_is_not_installed_once_updates_are_off()
+    {
+        _clock.Now = new(2026, 12, 29, 4, 59, 0, TimeSpan.Zero);
+        using var updater = Make();
+        _installer.OnBuild = () => updater.IsAutomatic = false;
+        Assert.False(await updater.StepAsync());
+        _clock.Now = new(2026, 12, 30, 3, 0, 0, TimeSpan.Zero);
+        Assert.False(await updater.StepAsync());
+        Assert.Equal([New], _installer.Built);
+        Assert.Empty(_installer.Installed);
+    }
+
+    [Fact]
+    public async Task Check_now_installs_by_hand_while_automatic_updates_are_off()
+    {
+        using var updater = Make();
+        updater.IsAutomatic = false;
+        updater.CheckNow();
+        Assert.True(await updater.StepAsync());
+        Assert.Equal([New], _installer.Installed);
+    }
+
+    [Fact]
+    public async Task A_check_now_that_fails_does_not_install_later()
+    {
+        using var updater = Make();
+        updater.IsAutomatic = false;
+        _source.Error = new HttpRequestException();
+        updater.CheckNow();
+        Assert.False(await updater.StepAsync());
         _source.Error = null;
-        Assert.Null(await updater.UseKeyAsync(" github_pat_1 "));
-        Assert.Equal("github_pat_1", _secrets.Values[Updater.SecretName]);
+        Assert.False(await updater.StepAsync());
+        Assert.Empty(_installer.Built);
+    }
+
+    [Fact]
+    public async Task Turning_updates_back_on_installs_tonight()
+    {
+        using var updater = Make();
+        updater.IsAutomatic = false;
+        updater.IsAutomatic = true;
+        _clock.Now = new(2026, 12, 29, 3, 0, 0, TimeSpan.Zero);
+        Assert.True(await updater.StepAsync());
+        using var next = Make();
+        Assert.True(next.IsAutomatic);
     }
 
     [Theory]
@@ -266,49 +313,14 @@ public sealed class UpdaterTests : IDisposable
     [Fact]
     public async Task A_repo_with_no_release_has_no_version()
     {
-        var web = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)));
+        var web = new StubHttpMessageHandler((request, _) =>
+        {
+            Assert.Null(request.Headers.Authorization);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
         var source = new GitHubSource(new HttpClient(web));
         Assert.Null(await source.CheckAsync(Old));
         Assert.Equal("", await source.NotesAsync("1.0"));
-        await Assert.ThrowsAsync<KeyRefusedException>(() => source.CheckKeyAsync("key"));
-    }
-
-    [Fact]
-    public async Task A_suggestion_becomes_an_issue()
-    {
-        using var updater = Make();
-        Assert.Null(await updater.SuggestAsync("  A sleep button  ", "By the door\r\nPlease"));
-        Assert.Equal(("A sleep button", "By the door\nPlease\n\nSuggested from Lumen"), _source.Issue);
-
-        Assert.Null(await updater.SuggestAsync("Only a heading", " "));
-        Assert.Equal(("Only a heading", "Suggested from Lumen"), _source.Issue);
-    }
-
-    [Fact]
-    public async Task A_suggestion_says_what_went_wrong()
-    {
-        using var updater = Make();
-        _source.Error = new IssuesRefusedException();
-        Assert.Contains("Issues", await updater.SuggestAsync("An idea", ""));
-        _secrets.Values.Clear();
-        Assert.Contains("key", await updater.SuggestAsync("An idea", ""));
-        Assert.Null(_source.Issue);
-    }
-
-    [Fact]
-    public async Task An_issue_is_posted_to_the_repo()
-    {
-        var sent = "";
-        var web = new StubHttpMessageHandler(async (request, _) =>
-        {
-            sent = $"{request.Method} {request.RequestUri} {await request.Content!.ReadAsStringAsync()}";
-            return new HttpResponseMessage(HttpStatusCode.Created);
-        });
-        await new GitHubSource(new HttpClient(web)).AddIssueAsync("Title", "Body", "key");
-        Assert.Equal("""POST https://api.github.com/repos/PixelChew/Lumen/issues {"title":"Title","body":"Body"}""", sent);
-
-        var refused = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)));
-        await Assert.ThrowsAsync<IssuesRefusedException>(() => new GitHubSource(new HttpClient(refused)).AddIssueAsync("Title", "Body", "key"));
     }
 
     private sealed class Clock(DateTimeOffset now) : TimeProvider
@@ -327,15 +339,6 @@ public sealed class UpdaterTests : IDisposable
         public Task<bool> DownloadAppAsync(string commit, string folder, Action<int> progress, CancellationToken ct = default) => Task.FromResult(false);
         public Task<LatestVersion?> CheckAsync(string? installed, CancellationToken ct = default) =>
             Error is null ? Task.FromResult(Latest) : Task.FromException<LatestVersion?>(Error);
-        public Task CheckKeyAsync(string key, CancellationToken ct = default) =>
-            Error is null ? Task.CompletedTask : Task.FromException(Error);
-        public (string Title, string Body)? Issue;
-        public Task AddIssueAsync(string title, string body, string key, CancellationToken ct = default)
-        {
-            if (Error is not null) return Task.FromException(Error);
-            Issue = (title, body);
-            return Task.CompletedTask;
-        }
         public Task DownloadAsync(string commit, string folder, CancellationToken ct = default) => Task.CompletedTask;
         public Task<string> NotesAsync(string version, CancellationToken ct = default) =>
             Task.FromResult("### Music\n- A change\n");
@@ -365,13 +368,5 @@ public sealed class UpdaterTests : IDisposable
         }
         public string? TakeSwappedBack() => Interlocked.Exchange(ref SwappedBack, null);
         public IReadOnlyList<string> TakeSwapNotes() => [];
-    }
-
-    private sealed class Secrets : ISecretStore
-    {
-        public Dictionary<string, string> Values { get; } = [];
-        public string? Read(string name) => Values.GetValueOrDefault(name);
-        public void Write(string name, string value) => Values[name] = value;
-        public void Delete(string name) => Values.Remove(name);
     }
 }

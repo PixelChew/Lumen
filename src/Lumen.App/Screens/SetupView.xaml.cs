@@ -61,6 +61,18 @@ public sealed partial class SetupView : UserControl
         _ = Setup.SignInAsync(Email.Text, Password.Password, Code.Text);
     }
 
+    private async void OnRestore(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (await BackupDialog.PickBackupAsync() is { } path) await Setup.RestoreBackupAsync(path);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("Backup", "Could not open backup", ex);
+        }
+    }
+
     private void OnOtherAccount(object sender, RoutedEventArgs e) => _ = Setup.UseAnotherAccountAsync();
     private void OnFindMe(object sender, RoutedEventArgs e) => _ = Setup.FindMeAsync();
 

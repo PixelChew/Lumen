@@ -5,6 +5,7 @@ using Lumen.Core;
 using Lumen.Presentation.Screens;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
@@ -19,10 +20,15 @@ public sealed partial class MoviesView : UserControl
     private CancellationTokenSource? _searchCts;
     private bool _isDialogOpen;
     private ObservableCollection<Pick>? _shownPicks;
+    private (int, bool)? _shownTitle;
 
     public MoviesView()
     {
+        // Read first, because the selector starts on All and would set the filter back.
+        var filter = Movies.Filter;
         InitializeComponent();
+        KindBar.SelectedItem = filter switch { MediaFilter.Movies => KindMovies, MediaFilter.Tv => KindTv, _ => KindAll };
+        Movies.Filter = filter;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         Refresh();
@@ -149,6 +155,8 @@ public sealed partial class MoviesView : UserControl
 
     private void Refresh()
     {
+        // The search outlives this screen, so the box has to show it to be cleared.
+        SearchBox.Text = Movies.SearchQuery;
         RefreshHero();
         RefreshPosters();
         GenresGrid.ItemsSource = Movies.GenreCards.ToList();
@@ -179,12 +187,23 @@ public sealed partial class MoviesView : UserControl
     private void RefreshProfile()
     {
         var details = Movies.SelectedDetails;
-        if (details is null) return;
+        if (details is null)
+        {
+            _shownTitle = null;
+            return;
+        }
 
         ProfileBackdrop.Cover = details.Backdrop ?? details.Poster;
         ProfileTitle.Text = details.Title;
         ProfileMeta.Text = details.MetaLine;
         ProfileOverview.Text = details.Overview;
+        // Details arrive in steps. Only another title closes the description again.
+        if (_shownTitle != (details.Id, details.IsTv))
+        {
+            _shownTitle = (details.Id, details.IsTv);
+            ShowWholeOverview(false);
+            ProfileScroller.ChangeView(null, 0, null, true);
+        }
 
         ProfileCredits.Children.Clear();
         AddCreditRow(details.LeadCreditLabel, details.LeadCredit);
@@ -199,6 +218,19 @@ public sealed partial class MoviesView : UserControl
         }
         NoWatchOnText.Visibility = Ui.Show(!Movies.IsLoadingDetails && Movies.SelectedWatchOptions.Count == 0);
     }
+
+    private void OnMore(object sender, RoutedEventArgs e) => ShowWholeOverview(ProfileOverview.MaxLines != 0);
+
+    private void OnOverviewTrimmed(TextBlock sender, IsTextTrimmedChangedEventArgs args) => ShowMore();
+
+    private void ShowWholeOverview(bool isWhole)
+    {
+        ProfileOverview.MaxLines = isWhole ? 0 : 3;
+        ProfileMore.Content = isWhole ? "Less" : "More";
+        ShowMore();
+    }
+
+    private void ShowMore() => ProfileMore.Visibility = Ui.Show(ProfileOverview.MaxLines == 0 || ProfileOverview.IsTextTrimmed);
 
     private void AddCreditRow(string? label, string? value)
     {
@@ -224,6 +256,21 @@ public sealed partial class MoviesView : UserControl
         ProfileCredits.Children.Add(row);
     }
 
+    /// <summary>A tick in a circle. A screen reader says the words it stands for.</summary>
+    private static TextBlock Tick(string meaning)
+    {
+        var tick = new TextBlock
+        {
+            Text = "\uEC61",
+            FontFamily = (FontFamily)Application.Current.Resources["SymbolThemeFontFamily"],
+            FontSize = 18,
+            Foreground = (Brush)Application.Current.Resources["SystemFillColorSuccessBrush"],
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        AutomationProperties.SetName(tick, meaning);
+        return tick;
+    }
+
     private static StackPanel BuildWatchOption(WatchOptionViewModel option)
     {
         var badge = new ServiceBadge(option.Name, option.Badge, option.Logo, 44, 8);
@@ -234,11 +281,11 @@ public sealed partial class MoviesView : UserControl
             Children =
             {
                 new TextBlock { Text = option.Name, FontSize = 16, FontWeight = FontWeights.SemiBold },
-                new TextBlock
+                option.IsMine ? Tick(option.Subtitle) : new TextBlock
                 {
                     Text = option.Subtitle,
                     FontSize = 14,
-                    Foreground = (Brush)Application.Current.Resources[option.IsMine ? "AccentTextFillColorPrimaryBrush" : "QuietTextBrush"],
+                    Opacity = 0.8,
                 },
             },
         };

@@ -21,7 +21,7 @@ Lumen turns a Windows tablet into a touch panel for your home.
 
 Lumen isn't signed, so Windows may show a warning. Choose **More info**, then **Run anyway**.
 
-Updates install overnight.
+Updates install overnight. You can turn that off in Lumen.
 
 ## Build
 

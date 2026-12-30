@@ -1,5 +1,8 @@
+using System.IO.Compression;
+using System.Text;
 using Lumen.Core;
 using Lumen.Services.Storage;
+using Lumen.Services.Theming;
 
 namespace Lumen.Services.Tests.Storage;
 
@@ -60,7 +63,10 @@ public sealed class BackupServiceTests : IDisposable
         Assert.NotNull(exported.Preview);
         Assert.Equal("1 light, 1 group, Newcastle", exported.Preview.Summary);
 
-        var raw = await File.ReadAllTextAsync(path);
+        string raw;
+        using (var zip = ZipFile.OpenRead(path))
+        using (var reader = new StreamReader(zip.GetEntry("backup.json")!.Open()))
+            raw = await reader.ReadToEndAsync();
         Assert.DoesNotContain("password", raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("token", raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secret", raw, StringComparison.OrdinalIgnoreCase);
@@ -85,6 +91,113 @@ public sealed class BackupServiceTests : IDisposable
         Assert.Equal(original.SpeakerId, restored.SpeakerId);
         Assert.Equal(original.DimScreen, restored.DimScreen);
         Assert.Equal(original.PageOrder, restored.PageOrder);
+    }
+
+    /// <summary>A store that already holds the starter theme, id my-theme.</summary>
+    private async Task<ThemeStore> StoreWithThemeAsync(string name)
+    {
+        var store = new ThemeStore(Path.Combine(_folder, name));
+        var skin = Path.Combine(_folder, name + ".lumenskin");
+        await store.ExportStarterPackageAsync(skin);
+        Assert.True((await store.ImportPackageAsync(skin)).Succeeded);
+        return store;
+    }
+
+    private static async Task<bool> HasThemeAsync(ThemeStore store, string id) => (await store.ListAsync()).Any(t => t.Id == id);
+
+    [Fact]
+    public async Task ImportedThemesAreBackedUpAndPutBack()
+    {
+        var path = Path.Combine(_folder, "themes.lumenbackup");
+        var exported = await new BackupService(themes: await StoreWithThemeAsync("from")).ExportAsync(path, new Core.Settings { ThemeId = "my-theme" }, "1.1.3");
+        Assert.True(exported.Succeeded);
+        Assert.Equal(1, exported.Preview!.ThemeCount);
+
+        var to = new ThemeStore(Path.Combine(_folder, "to"));
+        var service = new BackupService(themes: to);
+        Assert.Equal(1, (await service.InspectAsync(path)).Preview!.ThemeCount);
+        Assert.Equal("my-theme", (await service.ImportAsync(path)).Settings!.ThemeId);
+        // Reading a backup changes nothing.
+        Assert.False(await HasThemeAsync(to, "my-theme"));
+        Assert.Equal(0, await service.RestoreThemesAsync(path));
+        Assert.True(await HasThemeAsync(to, "my-theme"));
+    }
+
+    [Fact]
+    public async Task AThemeWithTheSameIdIsReplacedByTheOneInTheBackup()
+    {
+        var path = Path.Combine(_folder, "same.lumenbackup");
+        await new BackupService(themes: await StoreWithThemeAsync("from")).ExportAsync(path, new Core.Settings(), "1.1.3");
+        var to = await StoreWithThemeAsync("to");
+        var extra = Path.Combine(_folder, "to", "my-theme", "extra.png");
+        await File.WriteAllBytesAsync(extra, [1]);
+
+        Assert.Equal(0, await new BackupService(themes: to).RestoreThemesAsync(path));
+
+        Assert.False(File.Exists(extra));
+        Assert.True(await HasThemeAsync(to, "my-theme"));
+    }
+
+    private static byte[] Zip(params (string Name, byte[] Data)[] files)
+    {
+        var bytes = new MemoryStream();
+        using (var zip = new ZipArchive(bytes, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, data) in files)
+            {
+                using var entry = zip.CreateEntry(name).Open();
+                entry.Write(data);
+            }
+        }
+
+        return bytes.ToArray();
+    }
+
+    [Theory]
+    [InlineData("../outside.png")]
+    [InlineData("run.exe")]
+    public async Task AThemeInABackupIsCheckedLikeAnImportedOne(string bad)
+    {
+        var manifest = Encoding.UTF8.GetBytes("""{"schemaVersion":1,"id":"bad-theme","name":"Bad"}""");
+        var path = Path.Combine(_folder, "bad.lumenbackup");
+        await File.WriteAllBytesAsync(path, Zip(
+            ("backup.json", Encoding.UTF8.GetBytes("""{"app":"Lumen","formatVersion":2,"settings":{}}""")),
+            ("themes/bad-theme.lumenskin", Zip(("theme.json", manifest), (bad, [1])))));
+        var store = new ThemeStore(Path.Combine(_folder, "themes"));
+
+        Assert.Equal(1, await new BackupService(themes: store).RestoreThemesAsync(path));
+
+        Assert.False(await HasThemeAsync(store, "bad-theme"));
+        Assert.False(File.Exists(Path.Combine(_folder, "themes", "outside.png")));
+    }
+
+    [Fact]
+    public async Task ABackupFrom112StillRestores()
+    {
+        var path = Path.Combine(_folder, "old.lumenbackup");
+        await File.WriteAllTextAsync(path, """
+            {
+              "app": "Lumen",
+              "formatVersion": 1,
+              "createdAt": "2026-12-29T10:00:00+00:00",
+              "appVersion": "1.1.2",
+              "settings": {
+                "lights": [ { "id": "l1", "name": "Floor lamp", "bulbIds": [ "b1" ] } ],
+                "pinnedLightIds": [ "l1" ],
+                "placeName": "Newcastle",
+                "themeId": "my-theme"
+              }
+            }
+            """);
+        var service = new BackupService(themes: new ThemeStore(Path.Combine(_folder, "themes")));
+
+        var (restored, preview, error) = await service.ImportAsync(path);
+
+        Assert.Null(error);
+        Assert.Equal("Floor lamp", Assert.Single(restored!.Lights).Name);
+        Assert.Equal("my-theme", restored.ThemeId);
+        Assert.Equal(0, preview!.ThemeCount);
+        Assert.Equal(0, await service.RestoreThemesAsync(path));
     }
 
     [Fact]

@@ -26,10 +26,10 @@ public interface IUpdateInstaller
 /// <summary>
 /// Looks for a new release every five minutes. A new one is installed between 2 and 5 at night,
 /// or right away when the release's title or notes hold [immediate].
+/// With automatic updates off, a release is only installed by Check now.
 /// </summary>
 public sealed class Updater : IUpdates, IDisposable
 {
-    public const string SecretName = "github-key";
     public const int NightStarts = 2;
     public const int NightEnds = 5;
     /// <summary>How many times Lumen tries one version by itself. Check now always tries again.</summary>
@@ -38,11 +38,13 @@ public sealed class Updater : IUpdates, IDisposable
 
     private readonly IUpdateSource _source;
     private readonly IUpdateInstaller _installer;
-    private readonly ISecretStore _secrets;
     private readonly TimeProvider _time;
     private readonly string? _installed;
     private readonly string _statePath;
     private readonly string _readPath;
+    // There when automatic updates are off. Kept here so a backup does not carry it to another device.
+    private readonly string _offPath;
+    private volatile bool _automatic;
     private readonly string? _version;
     private readonly Action _close;
     private readonly CancellationTokenSource _stop = new();
@@ -55,21 +57,45 @@ public sealed class Updater : IUpdates, IDisposable
     /// <param name="installed">The commit this copy was built from. Null for a copy that was built by hand.</param>
     /// <param name="close">Closes Lumen so that the swap can happen.</param>
     /// <param name="version">The version number of this copy, for its notes.</param>
-    public Updater(IUpdateSource source, IUpdateInstaller installer, ISecretStore secrets, TimeProvider time, string? installed, string folder, Action close, string? version = null)
+    public Updater(IUpdateSource source, IUpdateInstaller installer, TimeProvider time, string? installed, string folder, Action close, string? version = null)
     {
-        (_source, _installer, _secrets, _time, _installed, _close) = (source, installer, secrets, time, installed, close);
+        (_source, _installer, _time, _installed, _close) = (source, installer, time, installed, close);
         _statePath = Path.Combine(folder, "state.json");
         _readPath = Path.Combine(folder, "news-read.txt");
+        _offPath = Path.Combine(folder, "automatic-off");
         _version = version;
-        _status = "On";
+        _automatic = !File.Exists(_offPath);
+        _status = _automatic ? "On" : "Off";
     }
 
     public string Status => _status;
     public UpdateProgress? Progress => _progress;
-    public bool HasKey => _secrets.Read(SecretName) is { Length: > 0 };
     public event EventHandler? Changed;
 
     public void Start() => _ = Task.Run(RunAsync);
+
+    public bool IsAutomatic
+    {
+        get => _automatic;
+        set
+        {
+            if (_automatic == value) return;
+            _automatic = value;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_offPath)!);
+                if (value) File.Delete(_offPath);
+                else File.WriteAllText(_offPath, "");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Log.Error("Updates", "Could not save the automatic updates setting", e);
+            }
+            Log.Info("Updates", $"Automatic updates {(value ? "on" : "off")}");
+            // The status has to match, so it looks again.
+            Wake();
+        }
+    }
 
     public bool HasNews => _version is not null && ReadVersion() != _version;
 
@@ -133,12 +159,13 @@ public sealed class Updater : IUpdates, IDisposable
 
     private async Task<bool> CheckAsync(CancellationToken ct)
     {
+        // Taken before the look, so a tap that fails cannot install something hours later.
+        var byHand = Interlocked.Exchange(ref _asked, 0) == 1;
         var latest = await _source.CheckAsync(_installed, ct).ConfigureAwait(false);
         if (_checkFailed) Log.Info("Updates", "Checking for updates works again");
         _checkFailed = false;
         if (latest is null || latest.Commit == _installed)
         {
-            Interlocked.Exchange(ref _asked, 0);
             Log.Info("Updates", "Checked for updates. Up to date");
             Show($"Up to date. Checked at {Clock(_time.GetLocalNow())}");
             return false;
@@ -158,7 +185,7 @@ public sealed class Updater : IUpdates, IDisposable
             state.Save(_statePath);
         }
         // Someone who taps Check now is asking for another try, whatever has happened before.
-        if (Interlocked.Exchange(ref _asked, 0) == 1 && state.Tries > 0)
+        if (byHand && state.Tries > 0)
         {
             state.Tries = 0;
             state.Save(_statePath);
@@ -169,10 +196,10 @@ public sealed class Updater : IUpdates, IDisposable
             Show("The update did not work. Check now tries again");
             return false;
         }
-        if (!IsDue(latest))
+        if (!MayInstall(latest, byHand))
         {
-            Log.Info("Updates", $"Checked for updates. Version {Short(latest.Commit)} installs tonight");
-            Show("Update installs tonight, between 2 and 5");
+            Log.Info("Updates", $"Checked for updates. Version {Short(latest.Commit)} {(_automatic ? "installs tonight" : "waits for Check now")}");
+            Show(Waiting);
             return false;
         }
 
@@ -190,14 +217,14 @@ public sealed class Updater : IUpdates, IDisposable
                 await _installer.BuildAsync(latest.Commit, Report, ct).ConfigureAwait(false);
                 Log.Info("Updates", $"Built in {_time.GetElapsedTime(started).TotalMinutes.ToString("0.0", CultureInfo.InvariantCulture)} minutes");
             }
-            // If the night is over by now, the finished version waits for the next one.
-            if (!IsDue(latest))
+            // If the night is over by now, or updates were turned off, the finished version waits.
+            if (!MayInstall(latest, byHand))
             {
                 state.Tries = 0;
                 state.Save(_statePath);
                 _progress = null;
-                Log.Info("Updates", $"Version {Short(latest.Commit)} is built. The night ended, so it installs tonight");
-                Show("Update installs tonight, between 2 and 5");
+                Log.Info("Updates", $"Version {Short(latest.Commit)} is built. It {(_automatic ? "installs tonight" : "waits for Check now")}");
+                Show(Waiting);
                 return false;
             }
             await _installer.InstallAsync(latest.Commit, ct).ConfigureAwait(false);
@@ -224,50 +251,10 @@ public sealed class Updater : IUpdates, IDisposable
         return true;
     }
 
-    private bool IsDue(LatestVersion latest) =>
-        latest.IsImmediate || _time.GetLocalNow().Hour is >= NightStarts and < NightEnds;
+    private bool MayInstall(LatestVersion latest, bool byHand) =>
+        _automatic ? latest.IsImmediate || _time.GetLocalNow().Hour is >= NightStarts and < NightEnds : byHand;
 
-    public async Task<string?> UseKeyAsync(string key, CancellationToken ct = default)
-    {
-        key = key.Trim();
-        if (key.Length == 0 || !key.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')) return "That is not a GitHub key";
-        try { await _source.CheckKeyAsync(key, ct).ConfigureAwait(false); }
-        catch (KeyRefusedException) { return "GitHub did not accept the key"; }
-        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            Log.Warning("Updates", "Could not try the new key", e);
-            return "Could not reach GitHub. Try again";
-        }
-        try { _secrets.Write(SecretName, key); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Log.Error("Updates", "Could not save the key", e);
-            return "Could not save the key";
-        }
-        Log.Info("Updates", "Saved the GitHub key");
-        return null;
-    }
-
-    public async Task<string?> SuggestAsync(string heading, string body, CancellationToken ct = default)
-    {
-        // A heading is one line.
-        heading = heading.ReplaceLineEndings(" ").Trim();
-        body = body.ReplaceLineEndings("\n").Trim();
-        if (heading.Length == 0) return "Add a heading first";
-        if (_secrets.Read(SecretName) is not { Length: > 0 } key) return "Add a GitHub key in Updates first";
-        var from = _version is null ? "Lumen" : "Lumen " + _version;
-        var text = body.Length == 0 ? $"Suggested from {from}" : $"{body}\n\nSuggested from {from}";
-        try { await _source.AddIssueAsync(heading, text, key, ct).ConfigureAwait(false); }
-        catch (KeyRefusedException) { return "GitHub did not accept the key"; }
-        catch (IssuesRefusedException) { return "The GitHub key needs Issues set to Read and write"; }
-        catch (Exception e)
-        {
-            Log.Warning("Updates", "Could not send a suggestion", e);
-            return "Could not reach GitHub. Try again";
-        }
-        Log.Info("Updates", "Sent a suggestion");
-        return null;
-    }
+    private string Waiting => _automatic ? "Update installs tonight, between 2 and 5" : "A new version is out. Check now installs it";
 
     public void CheckNow()
     {
@@ -287,17 +274,6 @@ public sealed class Updater : IUpdates, IDisposable
     {
         try { _wake.Release(); }
         catch (SemaphoreFullException) { /* It is about to look anyway. */ }
-    }
-
-    public void RemoveKey()
-    {
-        try { _secrets.Delete(SecretName); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Log.Error("Updates", "Could not remove the key", e);
-            return;
-        }
-        Log.Info("Updates", "Removed the GitHub key");
     }
 
     private void Report(string step, int percent)

@@ -17,7 +17,17 @@
         <StackPanel Orientation="Horizontal" Spacing="10">
             <Button x:Name="ImportButton" Height="44" Padding="18,0" FontSize="15" Content="Import theme" Click="OnImport" />
             <Button x:Name="ExportButton" Height="44" Padding="18,0" FontSize="15" Content="Export template" Click="OnExportStarter" />
-            <Button x:Name="RemoveButton" Height="44" Padding="18,0" FontSize="15" Content="Remove" Visibility="Collapsed" Click="OnRemove" />
+            <Button x:Name="RemoveButton" Height="44" Padding="18,0" FontSize="15" Content="Remove" Visibility="Collapsed">
+                <!-- A flyout, because a second dialog cannot open over this one -->
+                <Button.Flyout>
+                    <Flyout x:Name="RemoveFlyout" Opening="OnRemoveOpening">
+                        <StackPanel Spacing="12">
+                            <TextBlock x:Name="RemoveQuestion" MaxWidth="320" FontSize="16" TextWrapping="Wrap" />
+                            <Button Height="44" Padding="18,0" FontSize="15" Content="Remove theme" Click="OnRemove" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
         </StackPanel>
 
         <GridView x:Name="ThemeGrid"

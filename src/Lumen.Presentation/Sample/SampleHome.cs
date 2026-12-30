@@ -36,9 +36,12 @@ public static class SampleHome
             Routines = SampleRoutines(shown),
             ThemeId = themeId,
         };
+        var themes = new SampleThemes(themeId);
         return new AppServices(bulbs, bulbs, new SampleWeather(time, sky, Fails("weather")), new SampleSettings(settings), new SampleDevice(battery ?? 86), time, static () => { },
             new SamplePlaces(), new SampleSystem(), () => new SampleMusic(music, time, Fails("music")), new SampleCovers(), new SampleUpdates(update),
-            Picks: new SamplePicks(movies != "off"), Themes: new SampleThemes(themeId));
+            // Writes and reads only the file picked.
+            Backup: new Lumen.Services.Storage.BackupService(time, themes),
+            Picks: new SamplePicks(movies != "off"), Themes: themes);
     }
 
     private static IReadOnlyList<Routine> SampleRoutines(IReadOnlyList<(Light Light, LightState State, bool IsReachable)> shown)

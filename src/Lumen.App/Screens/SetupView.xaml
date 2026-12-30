@@ -29,11 +29,28 @@
             <StackPanel Height="44" Margin="0,67,32,0" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Spacing="12">
                 <Button Height="44" MinWidth="120" Content="{x:Bind Setup.GroupText, Mode=OneWay}" Click="{x:Bind Setup.Group}" FontWeight="SemiBold"
                         Visibility="{x:Bind local:Ui.Show(Setup.CanGroup), Mode=OneWay}" />
+                <Button Height="44" MinWidth="120" Content="Restore backup" Click="OnRestore" IsEnabled="{x:Bind local:Ui.Not(Setup.IsBusy), Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.Show(Setup.CanRestore), Mode=OneWay}" />
                 <Button Width="96" Height="44" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="{x:Bind Setup.NextText, Mode=OneWay}" Click="{x:Bind Setup.Next}"
                         IsEnabled="{x:Bind Setup.CanGoNext, Mode=OneWay}" Visibility="{x:Bind local:Ui.Show(Setup.HasNext), Mode=OneWay}" />
                 <PipsPager VerticalAlignment="Center" IsHitTestVisible="False" IsTabStop="False" NumberOfPages="{x:Bind Setup.DotCount}"
                            SelectedPageIndex="{x:Bind Setup.Dot, Mode=OneWay}" Visibility="{x:Bind local:Ui.Show(Setup.HasDots), Mode=OneWay}" />
             </StackPanel>
+            <TextBlock Margin="32,118,32,0" HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="16" TextWrapping="Wrap" Foreground="{StaticResource WarningTextBrush}"
+                       Text="{x:Bind Setup.Problem, Mode=OneWay}" Visibility="{x:Bind Is(Setup.Step, 'Choose'), Mode=OneWay}" />
+        </Grid>
+
+        <!-- Backup restored -->
+        <Grid Width="560" Margin="0,157,0,33" Padding="31" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+              BorderThickness="1" CornerRadius="8" Visibility="{x:Bind Is(Setup.Step, 'Restored'), Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <TextBlock FontSize="18" TextWrapping="Wrap" Text="{x:Bind Setup.RestoredText, Mode=OneWay}" />
+            </ScrollViewer>
+            <Button Grid.Row="1" Height="48" Margin="0,30,0,0" HorizontalAlignment="Stretch" FontSize="18" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="Done" Click="{x:Bind Setup.FinishRestore}" />
         </Grid>
 
         <!-- Sign in -->

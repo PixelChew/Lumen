@@ -27,23 +27,11 @@ public interface IUpdateSource
 
     /// <summary>The notes of the release for one version number. Empty when there is none.</summary>
     Task<string> NotesAsync(string version, CancellationToken ct = default);
-
-    /// <summary>Throws <see cref="KeyRefusedException"/> when GitHub does not accept the key.</summary>
-    Task CheckKeyAsync(string key, CancellationToken ct = default);
-
-    /// <summary>Opens an issue in the repo.</summary>
-    Task AddIssueAsync(string title, string body, string key, CancellationToken ct = default);
 }
-
-/// <summary>GitHub does not accept the key.</summary>
-public sealed class KeyRefusedException() : Exception("GitHub did not accept the key");
-
-/// <summary>The key works, but it is not allowed to add issues.</summary>
-public sealed class IssuesRefusedException() : Exception("The GitHub key cannot add issues");
 
 /// <summary>
 /// Reads published releases over GitHub's web API, so the device does not need Git. The repo is public,
-/// so no key is sent except to add an issue.
+/// so no key is sent.
 /// </summary>
 public sealed class GitHubSource(HttpClient web) : IUpdateSource
 {
@@ -145,32 +133,6 @@ public sealed class GitHubSource(HttpClient web) : IUpdateSource
         return release.RootElement.GetProperty("body").GetString() ?? "";
     }
 
-    public async Task CheckKeyAsync(string key, CancellationToken ct = default)
-    {
-        using var request = Request("", key);
-        using var response = await web.SendAsync(request, ct).ConfigureAwait(false);
-        Check(response);
-    }
-
-    public async Task AddIssueAsync(string title, string body, string key, CancellationToken ct = default)
-    {
-        using var request = Request("/issues", key, HttpMethod.Post);
-        using var json = new MemoryStream();
-        // Written by hand, because Native AOT allows no reflection based JSON.
-        using (var writer = new Utf8JsonWriter(json))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("title", title);
-            writer.WriteString("body", body);
-            writer.WriteEndObject();
-        }
-        request.Content = new ByteArrayContent(json.ToArray());
-        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        using var response = await web.SendAsync(request, ct).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.Forbidden) throw new IssuesRefusedException();
-        Check(response);
-    }
-
     private async Task<string> CommitAsync(string tagName, CancellationToken ct)
     {
         using var request = Request("/commits/" + Uri.EscapeDataString(tagName));
@@ -203,19 +165,12 @@ public sealed class GitHubSource(HttpClient web) : IUpdateSource
     private static bool IsMarked(JsonElement release, string field) =>
         release.TryGetProperty(field, out var text) && text.GetString()?.Contains(ImmediateMark, StringComparison.OrdinalIgnoreCase) == true;
 
-    private static HttpRequestMessage Request(string path, string? key = null, HttpMethod? method = null)
+    private static HttpRequestMessage Request(string path)
     {
-        var request = new HttpRequestMessage(method ?? HttpMethod.Get, Repo + path);
-        if (key is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        var request = new HttpRequestMessage(HttpMethod.Get, Repo + path);
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Lumen", null));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return request;
-    }
-
-    private static void Check(HttpResponseMessage response)
-    {
-        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.NotFound) throw new KeyRefusedException();
-        response.EnsureSuccessStatusCode();
     }
 
     private static async Task<JsonDocument> ReadAsync(HttpResponseMessage response, CancellationToken ct)
