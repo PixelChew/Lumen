@@ -93,7 +93,7 @@ public sealed partial class MusicViewModel : ObservableObject, IAsyncDisposable
         try { await _found.Task.WaitAsync(longest, _stop.Token).ConfigureAwait(false); }
         catch (Exception e)
         {
-            if (e is TimeoutException) Log.Warning("Music", "The chosen speaker was not found in time");
+            if (e is TimeoutException) Log.Warning("Media", "The chosen speaker was not found in time");
             return false;
         }
         return true;
@@ -129,7 +129,7 @@ public sealed partial class MusicViewModel : ObservableObject, IAsyncDisposable
         _speakerId = speakerId;
         _keepSpeaker(speakerId);
         var name = _music?.Speakers.FirstOrDefault(s => s.Id == speakerId)?.Name;
-        Log.Info("Music", name is null ? "Speaker chosen" : $"Speaker chosen: {name}");
+        Log.Info("Media", name is null ? "Speaker chosen" : $"Speaker chosen: {name}");
         ShowSpeakers();
     }
 
@@ -187,7 +187,7 @@ public sealed partial class MusicViewModel : ObservableObject, IAsyncDisposable
             _pausedAt = null;
             return;
         }
-        if (Title != now.Title || IsPlaying != now.IsPlaying) Log.Info("Music", $"{(now.IsPlaying ? "Playing" : "Paused")}: {now.Title}");
+        if (Title != now.Title || IsPlaying != now.IsPlaying) Log.Info("Media", $"{(now.IsPlaying ? "Playing" : "Paused")}: {now.Title}");
         (Title, Artist, IsPlaying) = (now.Title, now.Artist, now.IsPlaying);
         Byline = string.Join(" • ", new[] { now.Artist, now.Album }.Where(part => !string.IsNullOrWhiteSpace(part)));
         _pausedAt = now.IsPlaying ? null : _pausedAt ?? _time.GetUtcNow();
@@ -223,7 +223,7 @@ public sealed partial class MusicViewModel : ObservableObject, IAsyncDisposable
         try { colours = await _covers.MainColoursAsync(cover, _stop.Token).ConfigureAwait(false); }
         catch (Exception e)
         {
-            if (!_stop.IsCancellationRequested) Log.Warning("Music", "Could not read the album art", e);
+            if (!_stop.IsCancellationRequested) Log.Warning("Media", "Could not read the album art", e);
             colours = null;
         }
         _ui.Post(() => { if (Equals(Cover, cover)) Colours = colours ?? Neutral; });
@@ -232,7 +232,7 @@ public sealed partial class MusicViewModel : ObservableObject, IAsyncDisposable
     private void Send(string what, Func<IMusicService, CancellationToken, Task> action)
     {
         if (_music is not { } music) return;
-        Log.Info("Music", $"Asked the speaker: {what}");
+        Log.Info("Media", $"Asked the speaker: {what}");
         _ = SendAsync(music, what, action, _stop.Token);
     }
 
@@ -242,7 +242,7 @@ public sealed partial class MusicViewModel : ObservableObject, IAsyncDisposable
         // The speaker reports what is really playing, and that is what shows.
         catch (Exception e)
         {
-            if (!ct.IsCancellationRequested) Log.Warning("Music", $"Music command failed: {what}", e);
+            if (!ct.IsCancellationRequested) Log.Warning("Media", $"Media command failed: {what}", e);
         }
         _ui.Post(Show);
     }
@@ -260,12 +260,12 @@ public sealed partial class MusicViewModel : ObservableObject, IAsyncDisposable
             try
             {
                 await Task.Delay(SettleTime, mine.Token).ConfigureAwait(false);
-                Log.Info("Music", $"Asked the speaker: {what}");
+                Log.Info("Media", $"Asked the speaker: {what}");
                 await action(music, mine.Token).ConfigureAwait(false);
             }
             catch (Exception) when (mine.IsCancellationRequested) { return; }
             // As above.
-            catch (Exception e) { Log.Warning("Music", $"Music command failed: {what}", e); }
+            catch (Exception e) { Log.Warning("Media", $"Media command failed: {what}", e); }
             _ui.Post(() =>
             {
                 if (_seek == mine) _seek = null;

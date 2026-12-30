@@ -3,7 +3,7 @@
 Lumen turns a Windows tablet into a touch panel for your home.
 
 - Control Meross smart lights, on their own or in groups, with routines and schedules
-- Control the music playing on a Google Cast speaker
+- Control the media playing on a Google Cast speaker
 - See the weather, and what's trending in movies and TV
 - Change the look with themes
 

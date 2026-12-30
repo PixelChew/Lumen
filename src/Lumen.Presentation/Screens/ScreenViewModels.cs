@@ -79,7 +79,7 @@ public sealed class WeatherScreenViewModel(WeatherViewModel weather) : ScreenVie
     public WeatherViewModel Weather { get; } = weather;
 }
 
-public sealed class MusicScreenViewModel(MusicViewModel music) : ScreenViewModel("Music")
+public sealed class MusicScreenViewModel(MusicViewModel music) : ScreenViewModel("Media")
 {
     public MusicViewModel Music { get; } = music;
 }

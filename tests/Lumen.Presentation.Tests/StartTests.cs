@@ -32,7 +32,7 @@ public class StartTests
         var t = Make();
         t.Times = new(TimeSpan.FromSeconds(8), TimeSpan.Zero);
         var start = t.StartAsync();
-        await t.Ui.UntilAsync(() => t.App.StartText == "Connecting to YouTube Music");
+        await t.Ui.UntilAsync(() => t.App.StartText == "Connecting to your speaker");
         Assert.Equal(AppState.Starting, t.App.State);
         t.Music.Find("kitchen");
         await start;
@@ -45,7 +45,7 @@ public class StartTests
     {
         await using var t = Make();
         var shown = await StartAsync(t);
-        Assert.Contains("Failed to connect to YouTube Music.", shown);
+        Assert.Contains("Failed to connect to your speaker.", shown);
         Assert.Contains("Starting in lights only mode...", shown);
         Assert.True(t.App.Music.IsFailed);
         Assert.True(t.App.CanUseRoom);
@@ -68,7 +68,7 @@ public class StartTests
         t.Music.Find("kitchen");
         var shown = await StartAsync(t);
         Assert.Contains("Failed to connect to Meross.", shown);
-        Assert.Contains("Starting in music only mode...", shown);
+        Assert.Contains("Starting in media only mode...", shown);
         Assert.False(t.App.CanUseRoom);
         t.App.Tap(t.Tiles.First());
         Assert.Empty(t.Bulbs.Sent);

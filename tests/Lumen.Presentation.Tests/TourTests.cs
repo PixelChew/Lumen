@@ -19,7 +19,7 @@ public class TourTests
         }
         Assert.Equal(
             [(1, "Home", false), (2, "Home", true), (3, "Home", true), (4, "Home", true), (5, "Weather", true),
-             (6, "Music", true), (7, "System", true), (8, "Home", true), (9, "Home", false)], seen);
+             (6, "Media", true), (7, "System", true), (8, "Home", true), (9, "Home", false)], seen);
         Assert.Equal("8 of 8", TourStep.All[7].Detail);
         Assert.True(TourStep.All[8].IsLast);
     }

@@ -1,4 +1,4 @@
-Help me change Lumen, a Windows wall panel app for lights, weather and music. It is C# (.NET 10, WinUI 3, Native AOT). I'm not a programmer, so explain choices in plain words and write the code yourself.
+Help me change Lumen, a Windows wall panel app for lights, weather and media. It is C# (.NET 10, WinUI 3, Native AOT). I'm not a programmer, so explain choices in plain words and write the code yourself.
 
 {{code}}
 Read this guide before you start: {{page}}
