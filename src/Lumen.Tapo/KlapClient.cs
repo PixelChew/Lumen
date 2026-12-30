@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Lumen.Core;
 
 namespace Lumen.Tapo;
 
@@ -11,7 +12,7 @@ internal interface ITapoClient : IAsyncDisposable
     Task<JsonElement> CallAsync(string method, Action<Utf8JsonWriter>? parameters, CancellationToken ct);
 }
 
-/// <summary>One explicitly configured local IP, one isolated session. No internet calls, redirects,
+/// <summary>One local address, one isolated session. No internet calls, redirects,
 /// credential fallbacks or plaintext passwords. Commands are serialized by the owning bulb service.</summary>
 internal sealed class KlapClient : ITapoClient
 {
@@ -21,9 +22,9 @@ internal sealed class KlapClient : ITapoClient
     private KlapSession? _session;
     private DateTimeOffset _expires;
 
-    public KlapClient(IPAddress host, byte[] auth, HttpMessageHandler? handler = null)
+    public KlapClient(IPAddress host, byte[] auth, HttpMessageHandler? handler = null, int port = 80)
     {
-        if (!TapoAddress.IsPrivate(host)) throw new ArgumentException("Use a private IPv4 device address.", nameof(host));
+        if (!LanSearch.IsPrivate(host)) throw new ArgumentException("Use a private IPv4 device address.", nameof(host));
         if (auth.Length != 32) throw new ArgumentException("Invalid Tapo credential.", nameof(auth));
         _auth = (byte[])auth.Clone();
         _http = new HttpClient(handler ?? new SocketsHttpHandler
@@ -31,10 +32,12 @@ internal sealed class KlapClient : ITapoClient
             AllowAutoRedirect = false,
             UseProxy = false,
             UseCookies = true,
-            CookieContainer = new CookieContainer()
+            CookieContainer = new CookieContainer(),
+            // Short, so a bulb that has moved is looked for again soon.
+            ConnectTimeout = TimeSpan.FromSeconds(2)
         })
         {
-            BaseAddress = new Uri($"http://{host}/app/"),
+            BaseAddress = new Uri($"http://{host}:{port}/app/"),
             Timeout = TimeSpan.FromSeconds(5),
             MaxResponseContentBufferSize = 65536,
             DefaultRequestVersion = HttpVersion.Version11
@@ -106,15 +109,5 @@ internal sealed class KlapClient : ITapoClient
         CryptographicOperations.ZeroMemory(_auth);
         _session = null;
         return ValueTask.CompletedTask;
-    }
-}
-
-internal static class TapoAddress
-{
-    public static bool IsPrivate(IPAddress address)
-    {
-        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return false;
-        var b = address.GetAddressBytes();
-        return b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168);
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text.Json;
 using Lumen.Core;
 using Lumen.Tapo;
@@ -54,12 +55,45 @@ public sealed class BulbServiceTests
         Assert.True((await service.GetStatusAsync("test-bulb")).IsReachable);
     }
 
-    private static TapoBulbService MakeService(FakeClient client) =>
-        new([new TapoBulbService.Device(new Bulb("test-bulb", "Kitchen", "L530E", ""), client)], TimeSpan.FromHours(1));
-
-    private sealed class FakeClient : ITapoClient
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FindsABulbAgainAtItsNewAddressByItself(bool oldAddressIsSilent)
     {
-        public string Id { get; init; } = "test-bulb";
+        var clock = new Clock();
+        var at = Found("192.168.1.42");
+        var old = new FakeClient();
+        var moved = new FakeClient();
+        await using var service = new TapoBulbService([new TapoBulbService.Device(new Bulb("test-bulb", "Kitchen", "L530E", ""), "seen")],
+            _ => Task.FromResult<IReadOnlyList<TapoFound>>([at]),
+            found => found.Address.ToString() == "192.168.1.42" ? old : moved, TimeSpan.FromHours(1), clock);
+        Assert.True((await service.GetStatusAsync("test-bulb")).IsReachable);
+        if (oldAddressIsSilent) old.Fail = true;
+        else old.Id = "another-bulb";
+        at = Found("192.168.1.43");
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(Assert.Single(await service.ApplyAsync(["test-bulb"], new LightChange { IsOn = false })).Succeeded);
+        Assert.Empty(old.Commands);
+        Assert.Single(moved.Commands);
+    }
+
+    internal static TapoFound Found(string address, string id = "seen", string scheme = "KLAP") =>
+        new(IPAddress.Parse(address), id, "SMART.TAPOBULB", "L530E(EU)", scheme, 80);
+
+    private static TapoBulbService MakeService(FakeClient client) =>
+        new([new TapoBulbService.Device(new Bulb("test-bulb", "Kitchen", "L530E", ""), "seen")],
+            _ => Task.FromResult<IReadOnlyList<TapoFound>>([Found("192.168.1.42")]), _ => client, TimeSpan.FromHours(1));
+
+    private sealed class Clock : TimeProvider
+    {
+        private DateTimeOffset _now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => _now;
+        public void Advance(TimeSpan by) => _now += by;
+    }
+
+    internal sealed class FakeClient : ITapoClient
+    {
+        public string Id { get; set; } = "test-bulb";
         public bool Fail { get; set; }
         private bool _on = true;
         public ConcurrentQueue<bool> Commands { get; } = new();

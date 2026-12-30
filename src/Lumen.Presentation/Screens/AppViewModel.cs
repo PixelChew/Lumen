@@ -510,18 +510,14 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
                     IsMerossSignedIn, IsMerossSignedIn ? AccountText : "Sign in to Meross", IsMerossSignedIn ? "Manage" : "Sign in")
             };
             if (TapoSetup is { } tapo)
-            {
-                var count = tapo.Addresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
-                providers.Add(new("tapo", "Tapo", "Local network · experimental", composite?.ProviderStatus("tapo") ?? ConnectionStatus.SignedOut,
-                    count > 0, count == 0 ? "Add compatible bulbs" : $"{count} configured {(count == 1 ? "bulb" : "bulbs")}", count > 0 ? "Manage" : "Connect"));
-            }
+                providers.Add(Found("tapo", "Tapo", "Tapo account · experimental", tapo.LightCount));
             foreach (var lan in _services.LanSetups ?? [])
-            {
-                var count = lan.Addresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
-                providers.Add(new(lan.Id, lan.Name, "Local network · experimental", composite?.ProviderStatus(lan.Id) ?? ConnectionStatus.SignedOut,
-                    count > 0, count == 0 ? "Add compatible bulbs" : $"{count} configured {(count == 1 ? "bulb" : "bulbs")}", count > 0 ? "Manage" : "Connect"));
-            }
+                providers.Add(Found(lan.Id, lan.Name, "Automatic discovery · experimental", lan.LightCount));
             return providers;
+
+            LightingProviderSummary Found(string id, string name, string connection, int count) => new(id, name, connection,
+                composite?.ProviderStatus(id) ?? ConnectionStatus.SignedOut, count > 0,
+                count == 0 ? "Add compatible bulbs" : $"{count} configured {(count == 1 ? "bulb" : "bulbs")}", count > 0 ? "Manage" : "Connect");
         }
     }
 

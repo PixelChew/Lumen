@@ -48,8 +48,8 @@ public static class SampleHome
     // Sample mode previews all provider rows without network access or stored credentials.
     private sealed class SampleTapoSetup : ILocalBulbSetup
     {
-        public string Addresses => "";
-        public Task<string?> ConfigureAsync(string addresses, string username, string password, CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
+        public int LightCount => 0;
+        public Task<string?> ConfigureAsync(string username, string password, CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
         public void Forget() { }
     }
 
@@ -58,8 +58,8 @@ public static class SampleHome
         public string Id => id;
         public string Name => name;
         public string Instructions => "Sample mode does not connect to real lights.";
-        public string Addresses => "";
-        public Task<string?> ConfigureAsync(string addresses, CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
+        public int LightCount => 0;
+        public Task<string?> ConfigureAsync(CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
         public void Forget() { }
     }
 

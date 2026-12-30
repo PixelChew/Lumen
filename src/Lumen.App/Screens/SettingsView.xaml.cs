@@ -75,24 +75,36 @@ public sealed partial class SettingsView : UserControl
     private async Task<bool> ShowTapoAsync()
     {
         if (App.TapoSetup is not { } setup) return false;
-        var addresses = new TextBox { Header = "Bulb IP addresses (comma separated)", Text = setup.Addresses,
-            PlaceholderText = "192.168.1.42, 192.168.1.43", IsSpellCheckEnabled = false };
         var username = new TextBox { Header = "Tapo account email", IsSpellCheckEnabled = false };
         var password = new PasswordBox { Header = "Tapo account password" };
-        var note = new TextBlock { TextWrapping = TextWrapping.Wrap,
-            Text = "Experimental support for L530/L535 colour bulbs using KLAP v2 on the same network. Set up the bulbs in Tapo first. Lumen stores only the encrypted connection credential. Saving replaces the Tapo address list. Removing the connection makes Tapo lights unavailable until you reconnect or remove their tiles. After restart, open Lighting → Lights & groups to add the bulbs." };
+        const string note = "Experimental, for L530 and L535 colour bulbs. Set them up in the Tapo app first, then sign in with the same account. Lumen finds them on your Wi-Fi. "
+            + "If one doesn't show up, turn on Third-Party Compatibility in the Tapo app under Me, then Third-Party Services.";
+        try
+        {
+            return await ShowFindLightsAsync("Tapo lights", note, [username, password], setup.LightCount > 0, "Sign in and restart",
+                token => setup.ConfigureAsync(username.Text, password.Password, token), setup.Forget);
+        }
+        finally { password.Password = ""; }
+    }
+
+    private Task<bool> ShowLanAsync(ILanBulbSetup setup) => ShowFindLightsAsync(setup.Name, setup.Instructions, [],
+        setup.LightCount > 0, "Find and restart", setup.ConfigureAsync, setup.Forget);
+
+    /// <summary>True when Lumen is restarting to use what was found or removed.</summary>
+    private async Task<bool> ShowFindLightsAsync(string title, string note, Control[] fields, bool isConnected, string action,
+        Func<CancellationToken, Task<string?>> find, Action forget)
+    {
         var problem = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var panel = new StackPanel { Width = 440, Spacing = 12 };
-        panel.Children.Add(note);
-        panel.Children.Add(addresses);
-        panel.Children.Add(username);
-        panel.Children.Add(password);
+        panel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = note });
+        foreach (var field in fields) panel.Children.Add(field);
         panel.Children.Add(problem);
-        var dialog = new ContentDialog {
-            XamlRoot = XamlRoot, RequestedTheme = RootTheme(), Title = "Tapo lights",
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, RequestedTheme = RootTheme(), Title = title,
             Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"], Content = new ScrollViewer { MaxHeight = 460, Content = panel },
-            PrimaryButtonText = "Save and restart", CloseButtonText = "Back", DefaultButton = ContentDialogButton.Close,
-            SecondaryButtonText = setup.Addresses.Length == 0 ? "" : "Remove and restart"
+            PrimaryButtonText = action, CloseButtonText = "Back", DefaultButton = ContentDialogButton.Close,
+            SecondaryButtonText = isConnected ? "Remove and restart" : ""
         };
         DialogUi.ForTouch(dialog);
         using var cancel = new CancellationTokenSource();
@@ -105,14 +117,13 @@ public sealed partial class SettingsView : UserControl
             dialog.IsSecondaryButtonEnabled = false;
             try
             {
-                problem.Text = "Checking the lights…";
-                problem.Text = await setup.ConfigureAsync(addresses.Text, username.Text, password.Password, cancel.Token) ?? "";
+                problem.Text = "Looking for lights…";
+                problem.Text = await find(cancel.Token) ?? "";
                 args.Cancel = problem.Text.Length != 0;
             }
             catch (Exception) { problem.Text = "Could not save the connection."; }
             finally
             {
-                password.Password = "";
                 dialog.IsPrimaryButtonEnabled = true;
                 dialog.IsSecondaryButtonEnabled = true;
                 deferral.Complete();
@@ -120,50 +131,13 @@ public sealed partial class SettingsView : UserControl
         };
         dialog.SecondaryButtonClick += (_, args) =>
         {
-            try { setup.Forget(); }
+            try { forget(); }
             catch (Exception) { args.Cancel = true; problem.Text = "Could not remove the connection."; }
         };
         var result = await dialog.ShowAsync();
-        password.Password = "";
         if (result is not (ContentDialogResult.Primary or ContentDialogResult.Secondary)) return false;
         App.System.RestartLumen();
         return true;
-    }
-
-    private async Task<bool> ShowLanAsync(ILanBulbSetup setup)
-    {
-        var addresses = new TextBox { Header = "Bulb IP addresses (comma separated)", Text = setup.Addresses,
-            PlaceholderText = "192.168.1.42, 192.168.1.43", IsSpellCheckEnabled = false };
-        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = setup.Instructions +
-            " Enter the private IP addresses of the lights on your trusted local network. Save and restart, then add them in Lights & groups." };
-        var problem = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var panel = new StackPanel { Width = 440, Spacing = 12, Children = { note, addresses, problem } };
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot, RequestedTheme = RootTheme(), Title = setup.Name,
-            Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"], Content = new ScrollViewer { MaxHeight = 460, Content = panel },
-            PrimaryButtonText = "Save and restart", CloseButtonText = "Back", DefaultButton = ContentDialogButton.Close,
-            SecondaryButtonText = setup.Addresses.Length == 0 ? "" : "Remove and restart"
-        };
-        DialogUi.ForTouch(dialog);
-        using var cancel = new CancellationTokenSource();
-        dialog.Closing += (_, args) => { if (args.Result == ContentDialogResult.None) cancel.Cancel(); };
-        dialog.PrimaryButtonClick += async (_, args) =>
-        {
-            var deferral = args.GetDeferral(); args.Cancel = true;
-            dialog.IsPrimaryButtonEnabled = false; dialog.IsSecondaryButtonEnabled = false;
-            try { problem.Text = "Checking the lights…"; problem.Text = await setup.ConfigureAsync(addresses.Text, cancel.Token) ?? ""; args.Cancel = problem.Text.Length != 0; }
-            catch (Exception) { problem.Text = "Could not save the connection."; }
-            finally { dialog.IsPrimaryButtonEnabled = true; dialog.IsSecondaryButtonEnabled = true; deferral.Complete(); }
-        };
-        dialog.SecondaryButtonClick += (_, args) =>
-        {
-            try { setup.Forget(); }
-            catch (Exception) { args.Cancel = true; problem.Text = "Could not remove the connection."; }
-        };
-        var result = await dialog.ShowAsync();
-        if (result is not (ContentDialogResult.Primary or ContentDialogResult.Secondary)) return false;
-        App.System.RestartLumen(); return true;
     }
 
     private async void OnPages(object sender, RoutedEventArgs e)

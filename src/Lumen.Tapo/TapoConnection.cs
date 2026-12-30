@@ -1,4 +1,3 @@
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -6,117 +5,111 @@ using Lumen.Core;
 
 namespace Lumen.Tapo;
 
-/// <summary>The optional Tapo provider. A configuration is replaced only after every entered bulb has
-/// authenticated and reported its identity. It is kept in the same OS-encrypted store as Meross.</summary>
+/// <summary>The optional Tapo provider. It signs in with the Tapo account to bulbs found on the home network.
+/// What it saves is kept in the same OS-encrypted store as Meross, and holds no addresses.</summary>
 public sealed class TapoConnection : ILocalBulbSetup, IAsyncDisposable
 {
     private const string SecretName = "tapo-lan";
     private readonly ISecretStore _secrets;
+    private readonly Func<CancellationToken, Task<IReadOnlyList<TapoFound>>> _search;
+    private readonly Func<TapoFound, byte[], ITapoClient> _connect;
+    private readonly byte[] _auth = [];
     private readonly TapoBulbService _bulbs;
+    private Entry[] _saved = [];
 
-    private sealed record Entry(IPAddress Address, Bulb Bulb);
+    private sealed record Entry(string DiscoveryId, Bulb Bulb);
 
     public TapoConnection(ISecretStore secrets)
+        : this(secrets, TapoDiscovery.SearchAsync, (found, auth) => new KlapClient(found.Address, auth, port: found.Port)) { }
+
+    internal TapoConnection(ISecretStore secrets, Func<CancellationToken, Task<IReadOnlyList<TapoFound>>> search,
+        Func<TapoFound, byte[], ITapoClient> connect)
     {
         _secrets = secrets;
-        var devices = new List<TapoBulbService.Device>();
-        var addresses = new List<string>();
-        var auth = Array.Empty<byte>();
+        _search = search;
+        _connect = connect;
         try
         {
             if (secrets.Read(SecretName) is { } saved)
             {
                 using var document = JsonDocument.Parse(saved);
                 var root = document.RootElement;
-                auth = Convert.FromBase64String(root.GetProperty("credential").GetString()!);
+                var auth = Convert.FromBase64String(root.GetProperty("credential").GetString()!);
                 var entries = ReadEntries(root);
-                if (entries.Count == 0 || entries.Select(e => e.Bulb.Id).Distinct(StringComparer.Ordinal).Count() != entries.Count
+                if (entries.Length == 0 || entries.Select(e => e.Bulb.Id).Distinct(StringComparer.Ordinal).Count() != entries.Length
                     || auth.Length != 32)
                     throw new InvalidOperationException("Invalid Tapo connection");
-                foreach (var entry in entries)
-                {
-                    devices.Add(new TapoBulbService.Device(entry.Bulb, new KlapClient(entry.Address, auth)));
-                    addresses.Add(entry.Address.ToString());
-                }
+                (_auth, _saved) = (auth, entries);
             }
         }
-        catch (Exception)
-        {
-            // No credentials, addresses or vendor response bodies in the activity log.
-            foreach (var device in devices) _ = device.Client.DisposeAsync();
-            devices.Clear();
-            addresses.Clear();
-            Log.Warning("Tapo", "Could not read the saved Tapo connection");
-        }
-        finally { CryptographicOperations.ZeroMemory(auth); }
+        // No credentials or vendor response bodies in the activity log.
+        catch (Exception) { Log.Warning("Tapo", "Could not read the saved Tapo connection"); }
 
-        Addresses = string.Join(", ", addresses);
-        _bulbs = new TapoBulbService(devices);
+        _bulbs = new TapoBulbService(_saved.Select(e => new TapoBulbService.Device(e.Bulb, e.DiscoveryId)),
+            _search, found => _connect(found, _auth));
     }
 
     public IBulbService Bulbs => _bulbs;
-    public string Addresses { get; private set; }
+    public int LightCount => _saved.Length;
 
-    public async Task<string?> ConfigureAsync(string addresses, string username, string password, CancellationToken ct = default)
+    public async Task<string?> ConfigureAsync(string username, string password, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
             return "Enter your Tapo account email and password.";
-        var parts = addresses.Split([',', ';', ' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length == 0) return "Enter at least one bulb IP address.";
-        var hosts = new List<IPAddress>();
-        foreach (var part in parts)
-        {
-            if (!IPAddress.TryParse(part, out var host) || !TapoAddress.IsPrivate(host) || part != host.ToString())
-                return "Enter private IPv4 addresses, for example 192.168.1.42.";
-            if (!hosts.Contains(host)) hosts.Add(host);
-        }
 
         var auth = KlapSession.AuthHash(username.Trim(), password);
         try
         {
+            var found = (await _search(ct).ConfigureAwait(false)).Where(f => f.IsColourBulb).DistinctBy(f => f.Id).ToArray();
+            if (found.Length == 0) return "No Tapo colour bulbs found. Check they're on and on the same Wi-Fi as this tablet.";
+            var usable = found.Where(f => f.SpeaksKlap).ToArray();
+            if (usable.Length == 0) return "Turn on Third-Party Compatibility in the Tapo app, under Me then Third-Party Services, and try again.";
+
             // Bound concurrent handshakes by the available processors, not the number of bulbs.
-            var entries = new Entry[hosts.Count];
-            await Parallel.ForEachAsync(Enumerable.Range(0, hosts.Count), ct, async (i, token) =>
+            var answered = new Entry?[usable.Length];
+            await Parallel.ForEachAsync(Enumerable.Range(0, usable.Length), ct, async (i, token) =>
             {
-                var host = hosts[i];
-                await using var client = new KlapClient(host, auth);
-                var data = await client.CallAsync("get_device_info", null, token).ConfigureAwait(false);
-                entries[i] = new Entry(host, TapoLight.Read(data).Bulb);
+                await using var client = _connect(usable[i], auth);
+                try
+                {
+                    var data = await client.CallAsync("get_device_info", null, token).ConfigureAwait(false);
+                    answered[i] = new Entry(usable[i].Id, TapoLight.Read(data).Bulb);
+                }
+                // A neighbour's bulb or an unsupported one is left out.
+                catch (Exception) when (!token.IsCancellationRequested) { }
             }).ConfigureAwait(false);
-            if (entries.Select(e => e.Bulb.Id).Distinct(StringComparer.Ordinal).Count() != entries.Length)
-                return "The same light answered more than once.";
+            Entry[] entries = [.. answered.OfType<Entry>().DistinctBy(e => e.Bulb.Id)];
+            if (entries.Length == 0) return "Couldn't sign in to your Tapo bulbs. Use the same email and password as the Tapo app, including capitals.";
+            // A bulb switched off at the wall stays saved, so searching again never loses one.
+            entries = [.. entries, .. _saved.Where(s => !entries.Any(e => e.Bulb.Id == s.Bulb.Id || e.DiscoveryId == s.DiscoveryId))];
             ct.ThrowIfCancellationRequested();
             _secrets.Write(SecretName, WriteConfiguration(entries, auth));
-            Addresses = string.Join(", ", hosts);
+            _saved = entries;
             return null;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception)
-        {
-            return "Could not connect to every Tapo bulb. Check the account, IP addresses, and supported firmware. Your existing connection has not been replaced.";
-        }
+        catch (Exception) { return "Couldn't search for Tapo bulbs. Your existing connection hasn't changed."; }
         finally { CryptographicOperations.ZeroMemory(auth); }
     }
 
     public void Forget()
     {
         _secrets.Delete(SecretName);
-        Addresses = "";
+        _saved = [];
     }
 
-    private static List<Entry> ReadEntries(JsonElement root)
+    private static Entry[] ReadEntries(JsonElement root)
     {
         var entries = new List<Entry>();
         foreach (var node in root.GetProperty("devices").EnumerateArray())
         {
-            var host = IPAddress.Parse(node.GetProperty("address").GetString()!);
-            if (!TapoAddress.IsPrivate(host)) throw new InvalidOperationException("Invalid Tapo address");
             var id = node.GetProperty("id").GetString();
-            if (string.IsNullOrWhiteSpace(id)) throw new InvalidOperationException("Invalid Tapo ID");
-            entries.Add(new Entry(host, new Bulb(id, node.GetProperty("name").GetString() ?? "Tapo bulb",
+            var discoveryId = node.GetProperty("discoveryId").GetString();
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(discoveryId)) throw new InvalidOperationException("Invalid Tapo ID");
+            entries.Add(new Entry(discoveryId, new Bulb(id, node.GetProperty("name").GetString() ?? "Tapo bulb",
                 node.GetProperty("model").GetString() ?? "", node.GetProperty("firmware").GetString() ?? "")));
         }
-        return entries;
+        return [.. entries];
     }
 
     private static string WriteConfiguration(IEnumerable<Entry> entries, byte[] auth)
@@ -130,7 +123,7 @@ public sealed class TapoConnection : ILocalBulbSetup, IAsyncDisposable
             foreach (var entry in entries)
             {
                 writer.WriteStartObject();
-                writer.WriteString("address", entry.Address.ToString());
+                writer.WriteString("discoveryId", entry.DiscoveryId);
                 writer.WriteString("id", entry.Bulb.Id);
                 writer.WriteString("name", entry.Bulb.Name);
                 writer.WriteString("model", entry.Bulb.Model);
@@ -143,5 +136,9 @@ public sealed class TapoConnection : ILocalBulbSetup, IAsyncDisposable
         return Encoding.UTF8.GetString(output.ToArray());
     }
 
-    public ValueTask DisposeAsync() => _bulbs.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _bulbs.DisposeAsync().ConfigureAwait(false);
+        CryptographicOperations.ZeroMemory(_auth);
+    }
 }

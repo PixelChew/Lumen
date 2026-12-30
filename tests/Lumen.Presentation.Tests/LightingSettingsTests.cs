@@ -26,7 +26,7 @@ public sealed class LightingSettingsTests
         tapo.Add("same");
         await using var composite = new CompositeBulbService(test.Bulbs, ("tapo", tapo));
         test.LightingBulbs = composite;
-        var setup = new FakeLocalSetup { Addresses = "192.168.1.42" };
+        var setup = new FakeLocalSetup { LightCount = 1 };
         test.TapoSetup = setup;
         test.Settings = new FakeSettings(new Settings { Lights = [new Light("mixed", "Mixed", ["same", "tapo:same"])] });
         await using var _ = await test.StartAsync();
@@ -71,15 +71,15 @@ public sealed class LightingSettingsTests
         public string Id => id;
         public string Name => name;
         public string Instructions => "Fake";
-        public string Addresses => "";
-        public Task<string?> ConfigureAsync(string addresses,CancellationToken ct = default) => Task.FromResult<string?>(null);
+        public int LightCount => 0;
+        public Task<string?> ConfigureAsync(CancellationToken ct = default) => Task.FromResult<string?>(null);
         public void Forget() { }
     }
 
     private sealed class FakeLocalSetup : ILocalBulbSetup
     {
-        public string Addresses { get; set; } = "";
-        public Task<string?> ConfigureAsync(string addresses, string username, string password, CancellationToken ct = default) => Task.FromResult<string?>(null);
-        public void Forget() => Addresses = "";
+        public int LightCount { get; set; }
+        public Task<string?> ConfigureAsync(string username, string password, CancellationToken ct = default) => Task.FromResult<string?>(null);
+        public void Forget() => LightCount = 0;
     }
 }

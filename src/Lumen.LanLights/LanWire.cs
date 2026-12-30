@@ -15,52 +15,35 @@ internal interface ILanProtocol
 
 internal static class LanWire
 {
-    internal static bool IsPrivate(IPAddress ip)
+    // Only the documented discovery packet is sent. Unselected devices are never controlled.
+    internal static async Task<IReadOnlyList<FoundLight>> DiscoverAsync(IPAddress target, int port, byte[] packet,
+        Func<string, IPAddress, FoundLight?> parse, CancellationToken ct, int sourcePort = 0)
     {
-        if (ip.AddressFamily != AddressFamily.InterNetwork) return false;
-        var b = ip.GetAddressBytes();
-        return b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] is >= 16 and <= 31;
+        var answers = await LanSearch.AskAsync(new IPEndPoint(target, port), packet, sourcePort, ct).ConfigureAwait(false);
+        return [.. answers.Select(a => parse(Encoding.UTF8.GetString(a.Data), a.Sender)).OfType<FoundLight>()
+            .DistinctBy(f => (f.Bulb.Id, f.Address))];
     }
 
-    // Only the documented discovery packet is broadcast. Unselected devices are never controlled.
-    internal static async Task<IReadOnlyList<FoundLight>> DiscoverAsync(IPAddress target, int port, byte[] packet,
-        Func<string, IPAddress, FoundLight?> parse, CancellationToken ct)
+    // Two lights claiming one identity, or one address, cannot be told apart, so neither is used.
+    internal static IReadOnlyList<FoundLight> Unambiguous(IReadOnlyList<FoundLight> found)
     {
-        using var socket = new UdpClient(AddressFamily.InterNetwork) { EnableBroadcast = true };
-        socket.Client.Bind(new IPEndPoint(IPAddress.Any, 0));
-        using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        window.CancelAfter(TimeSpan.FromSeconds(3));
-        var replies = new Dictionary<(string Id, IPAddress Address), FoundLight>();
-        try
-        {
-            // Repeat discovery within the same short window to tolerate Wi-Fi packet loss.
-            for (var attempt = 0; attempt < 3; attempt++)
-            {
-                using var phase = CancellationTokenSource.CreateLinkedTokenSource(window.Token);
-                phase.CancelAfter(TimeSpan.FromSeconds(1));
-                try
-                {
-                    await socket.SendAsync(packet, new IPEndPoint(target, port), phase.Token).ConfigureAwait(false);
-                    while (true)
-                    {
-                        var result = await socket.ReceiveAsync(phase.Token).ConfigureAwait(false);
-                        if (!IsPrivate(result.RemoteEndPoint.Address) || result.Buffer.Length > 8192) continue;
-                        var found = parse(Encoding.UTF8.GetString(result.Buffer), result.RemoteEndPoint.Address);
-                        if (found is not null) replies[(found.Bulb.Id, found.Address)] = found;
-                    }
-                }
-                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
-            }
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
-        return [.. replies.Values];
+        var distinct = found.DistinctBy(f => (f.Bulb.Id, f.Address)).ToArray();
+        return [.. distinct.Where(f => distinct.Count(o => o.Bulb.Id == f.Bulb.Id) == 1 && distinct.Count(o => o.Address.Equals(f.Address)) == 1)];
     }
 
     internal static async Task<TcpClient> ConnectAsync(IPAddress address, int port, CancellationToken ct)
     {
-        if (!IsPrivate(address)) throw new InvalidOperationException("Only private IPv4 devices can be controlled");
+        if (!LanSearch.IsPrivate(address)) throw new InvalidOperationException("Only private IPv4 devices can be controlled");
         var client = new TcpClient(AddressFamily.InterNetwork);
-        try { await client.ConnectAsync(address, port, ct).ConfigureAwait(false); return client; }
+        // Short, so a light that has moved is looked for again while there is still time.
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        patience.CancelAfter(TimeSpan.FromSeconds(2));
+        try { await client.ConnectAsync(address, port, patience.Token).ConfigureAwait(false); return client; }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            client.Dispose();
+            throw new SocketException((int)SocketError.TimedOut);
+        }
         catch { client.Dispose(); throw; }
     }
 

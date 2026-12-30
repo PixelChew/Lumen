@@ -50,10 +50,11 @@ public sealed class CompositeBulbService : IBulbService
 
     private ConnectionStatus AggregateStatus()
     {
+        // Only the primary has an account the app asks to sign in again, so another brand must not hide that.
+        if (_providers[0].Service.Status == ConnectionStatus.SignedOut) return ConnectionStatus.SignedOut;
         var statuses = _providers.Select(p => p.Service.Status).ToArray();
         if (statuses.Contains(ConnectionStatus.Connected)) return ConnectionStatus.Connected;
-        if (statuses.Contains(ConnectionStatus.Connecting)) return ConnectionStatus.Connecting;
-        return statuses.Contains(ConnectionStatus.Offline) ? ConnectionStatus.Offline : ConnectionStatus.SignedOut;
+        return statuses.Contains(ConnectionStatus.Connecting) ? ConnectionStatus.Connecting : ConnectionStatus.Offline;
     }
 
     private void OnStatus(Provider provider, ConnectionStatus status)

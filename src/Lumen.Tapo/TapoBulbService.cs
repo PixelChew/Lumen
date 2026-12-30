@@ -3,26 +3,43 @@ using Lumen.Core;
 namespace Lumen.Tapo;
 
 /// <summary>Controls configured Tapo bulbs directly on the LAN. A polled read also observes changes
-/// made by the Tapo app or voice assistants. No dependency on the TP-Link cloud at runtime.</summary>
+/// made by the Tapo app or voice assistants. No dependency on the TP-Link cloud at runtime.
+/// A bulb is known by its identity. Its address comes from searching the network, and it is searched
+/// for again whenever it stops answering.</summary>
 internal sealed class TapoBulbService : IBulbService
 {
-    internal sealed class Device(Bulb bulb, ITapoClient client)
+    internal sealed class Device(Bulb bulb, string discoveryId)
     {
         public Bulb Bulb { get; } = bulb;
-        public ITapoClient Client { get; } = client;
+        public string DiscoveryId { get; } = discoveryId;
+        public TapoFound? At { get; set; }
+        public ITapoClient? Client { get; set; }
         public SemaphoreSlim Gate { get; } = new(1, 1);
         public BulbStatus? Last { get; set; }
     }
 
+    // Bulbs looked for at the same moment share one search.
+    private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(10);
+
     private readonly Dictionary<string, Device> _devices;
+    private readonly Func<CancellationToken, Task<IReadOnlyList<TapoFound>>> _search;
+    private readonly Func<TapoFound, ITapoClient> _connect;
+    private readonly TimeProvider _time;
+    private readonly SemaphoreSlim _searchGate = new(1, 1);
+    private IReadOnlyList<TapoFound> _found = [];
+    private DateTimeOffset _searched = DateTimeOffset.MinValue;
     private readonly CancellationTokenSource _stop = new();
     private readonly Lock _gate = new();
     private readonly Task _poll;
     private ConnectionStatus _status;
     private bool _disposed;
 
-    internal TapoBulbService(IEnumerable<Device> devices, TimeSpan? pollEvery = null)
+    internal TapoBulbService(IEnumerable<Device> devices, Func<CancellationToken, Task<IReadOnlyList<TapoFound>>> search,
+        Func<TapoFound, ITapoClient> connect, TimeSpan? pollEvery = null, TimeProvider? time = null)
     {
+        _search = search;
+        _connect = connect;
+        _time = time ?? TimeProvider.System;
         _devices = devices.ToDictionary(d => d.Bulb.Id, StringComparer.Ordinal);
         _status = _devices.Count == 0 ? ConnectionStatus.SignedOut : ConnectionStatus.Connecting;
         _poll = _devices.Count == 0 ? Task.CompletedTask : Task.Run(() => PollAsync(pollEvery ?? TimeSpan.FromSeconds(5)));
@@ -79,12 +96,51 @@ internal sealed class TapoBulbService : IBulbService
         }
     }
 
-    private static async Task<TapoLight> ReadAsync(Device device, CancellationToken ct)
+    // True when the search has the bulb somewhere it was not being spoken to.
+    private async Task<bool> MoveAsync(Device device, CancellationToken ct)
     {
-        var read = TapoLight.Read(await device.Client.CallAsync("get_device_info", null, ct).ConfigureAwait(false));
+        TapoFound? found;
+        await _searchGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (_time.GetUtcNow() - _searched >= Quiet)
+            {
+                _found = await _search(ct).ConfigureAwait(false);
+                _searched = _time.GetUtcNow();
+            }
+            found = _found.FirstOrDefault(f => f.Id == device.DiscoveryId && f.IsColourBulb && f.SpeaksKlap);
+        }
+        finally { _searchGate.Release(); }
+        if (found is null || found == device.At) return false;
+        if (device.Client is { } old) await old.DisposeAsync().ConfigureAwait(false);
+        (device.Client, device.At) = (_connect(found), found);
+        return true;
+    }
+
+    private static async Task<TapoLight> ReadHereAsync(Device device, CancellationToken ct)
+    {
+        var read = TapoLight.Read(await device.Client!.CallAsync("get_device_info", null, ct).ConfigureAwait(false));
         // Never send a command to a different light after a DHCP lease changes.
         if (read.Bulb.Id != device.Bulb.Id) throw new InvalidOperationException("Tapo device identity changed");
         return read;
+    }
+
+    // Every write follows one of these, so it goes to the address where this bulb has just proved who it is.
+    private async Task<TapoLight> ReadAsync(Device device, CancellationToken ct)
+    {
+        if (device.Client is null)
+        {
+            if (!await MoveAsync(device, ct).ConfigureAwait(false)) throw new InvalidOperationException("Tapo light was not found");
+        }
+        else
+        {
+            try { return await ReadHereAsync(device, ct).ConfigureAwait(false); }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                if (!await MoveAsync(device, ct).ConfigureAwait(false)) throw;
+            }
+        }
+        return await ReadHereAsync(device, ct).ConfigureAwait(false);
     }
 
     public async Task<BulbStatus> GetStatusAsync(string bulbId, CancellationToken ct = default)
@@ -124,7 +180,7 @@ internal sealed class TapoBulbService : IBulbService
         try
         {
             var light = await ReadAsync(device, linked.Token).ConfigureAwait(false);
-            await device.Client.CallAsync("set_device_info", writer => light.WriteChange(writer, change), linked.Token).ConfigureAwait(false);
+            await device.Client!.CallAsync("set_device_info", writer => light.WriteChange(writer, change), linked.Token).ConfigureAwait(false);
             var reported = await ReadAsync(device, linked.Token).ConfigureAwait(false);
             Publish(device, new BulbStatus(id, true, reported.State));
             return new BulbResult(id, true);
@@ -148,7 +204,7 @@ internal sealed class TapoBulbService : IBulbService
             var before = await ReadAsync(device, linked.Token).ConfigureAwait(false);
             try
             {
-                await device.Client.CallAsync("set_device_info", w => w.WriteBoolean("device_on", !before.State.IsOn), linked.Token).ConfigureAwait(false);
+                await device.Client!.CallAsync("set_device_info", w => w.WriteBoolean("device_on", !before.State.IsOn), linked.Token).ConfigureAwait(false);
                 await Task.Delay(650, linked.Token).ConfigureAwait(false);
             }
             finally
@@ -156,7 +212,7 @@ internal sealed class TapoBulbService : IBulbService
                 // Restore even if setup was closed during the flash. Read identity again before writing.
                 using var restore = new CancellationTokenSource(TimeSpan.FromSeconds(12));
                 await ReadAsync(device, restore.Token).ConfigureAwait(false);
-                await device.Client.CallAsync("set_device_info", w => w.WriteBoolean("device_on", before.State.IsOn), restore.Token).ConfigureAwait(false);
+                await device.Client!.CallAsync("set_device_info", w => w.WriteBoolean("device_on", before.State.IsOn), restore.Token).ConfigureAwait(false);
                 var after = await ReadAsync(device, restore.Token).ConfigureAwait(false);
                 Publish(device, new BulbStatus(bulbId, true, after.State));
             }
@@ -182,7 +238,7 @@ internal sealed class TapoBulbService : IBulbService
         foreach (var device in _devices.Values)
         {
             await device.Gate.WaitAsync().ConfigureAwait(false);
-            try { await device.Client.DisposeAsync().ConfigureAwait(false); }
+            try { if (device.Client is { } client) await client.DisposeAsync().ConfigureAwait(false); }
             finally { device.Gate.Release(); }
         }
     }

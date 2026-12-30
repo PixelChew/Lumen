@@ -78,6 +78,18 @@ public sealed class CompositeTests
     }
 
     [Fact]
+    public async Task AnExpiredMerossSignInIsNotHiddenByAnotherBrand()
+    {
+        var meross = new FakeBulbs();
+        await using var service = new CompositeBulbService(meross, ("tapo", new FakeBulbs()));
+        var reports = new List<ConnectionStatus>();
+        service.StatusChanged += (_, status) => reports.Add(status);
+        meross.SetStatus(ConnectionStatus.SignedOut);
+        Assert.Equal(ConnectionStatus.SignedOut, service.Status);
+        Assert.Equal(new[] { ConnectionStatus.SignedOut }, reports);
+    }
+
+    [Fact]
     public async Task DisabledSecondaryDoesNotBreakLegacyInventory()
     {
         var meross = new FakeBulbs();

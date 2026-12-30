@@ -17,7 +17,7 @@ internal sealed class YeelightProtocol : ILanProtocol
 
     internal static FoundLight? ParseDiscovery(string text, IPAddress sender)
     {
-        if (!LanWire.IsPrivate(sender)) return null;
+        if (!LanSearch.IsPrivate(sender)) return null;
         var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         if (lines.Length == 0 || lines[0] != "HTTP/1.1 200 OK") return null;
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

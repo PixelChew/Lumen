@@ -174,7 +174,7 @@ public partial class App : Application
         _updater = new Updater(source, installer, TimeProvider.System, AppInfo.Commit, updates,
             () => _window?.DispatcherQueue.TryEnqueue(() => _ = CloseForUpdateAsync()), AppInfo.Version);
         var themes = new ThemeStore(Path.Combine(folder, "themes"));
-        return new AppServices(_meross.Account, _tapo.Addresses.Length == 0 && _lanLights.All(p => p.Addresses.Length == 0) ? _meross.Bulbs : _bulbs,
+        return new AppServices(_meross.Account, _tapo.LightCount == 0 && _lanLights.All(p => p.LightCount == 0) ? _meross.Bulbs : _bulbs,
             new OpenMeteoWeatherService(web),
             new SettingsStore(folder), new DeviceStatusReader(), TimeProvider.System, _meross.CheckConnection,
             new WindowsPlaces(new OpenMeteoPlaceSearch(web), new PlaceNames(web)), new SystemControls(() => _window?.Close(), () => _ = RestartAsync()), () => new MusicService(), new CoverReader(web), _updater,

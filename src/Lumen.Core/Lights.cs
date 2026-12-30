@@ -86,22 +86,24 @@ public interface ISecretStore
     void Delete(string name);
 }
 
-/// <summary>Optional setup for a locally addressed lighting backend. Credentials are never part of Settings
-/// or a backup. Replacing the connection takes effect at the next launch.</summary>
+/// <summary>Setup for a brand that signs in with an account and finds its lights on the home network.
+/// Credentials are never part of Settings or a backup. Changes take effect at the next launch.</summary>
 public interface ILocalBulbSetup
 {
-    string Addresses { get; }
-    Task<string?> ConfigureAsync(string addresses, string username, string password, CancellationToken ct = default);
+    int LightCount { get; }
+    /// <summary>Null when the lights were found and saved, otherwise what to tell the person.</summary>
+    Task<string?> ConfigureAsync(string username, string password, CancellationToken ct = default);
     void Forget();
 }
 
-/// <summary>Setup for an opt-in local provider using network discovery rather than account credentials.</summary>
+/// <summary>Setup for a brand that only needs its lights found on the home network.</summary>
 public interface ILanBulbSetup
 {
     string Id { get; }
     string Name { get; }
     string Instructions { get; }
-    string Addresses { get; }
-    Task<string?> ConfigureAsync(string addresses, CancellationToken ct = default);
+    int LightCount { get; }
+    /// <summary>Null when lights were found and saved, otherwise what to tell the person.</summary>
+    Task<string?> ConfigureAsync(CancellationToken ct = default);
     void Forget();
 }

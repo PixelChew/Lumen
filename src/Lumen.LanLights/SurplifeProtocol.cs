@@ -8,12 +8,12 @@ namespace Lumen.LanLights;
 internal sealed class SurplifeProtocol : ILanProtocol
 {
     public Task<IReadOnlyList<FoundLight>> DiscoverAsync(CancellationToken ct) =>
-        LanWire.DiscoverAsync(IPAddress.Broadcast, 48899, Encoding.ASCII.GetBytes("HF-A11ASSISTHREAD"), ParseDiscovery, ct);
+        LanWire.DiscoverAsync(IPAddress.Broadcast, 48899, Encoding.ASCII.GetBytes("HF-A11ASSISTHREAD"), ParseDiscovery, ct, sourcePort: 48899);
 
     internal static FoundLight? ParseDiscovery(string text, IPAddress sender)
     {
         var parts = text.Trim().Split(',');
-        if (!LanWire.IsPrivate(sender) || parts.Length < 3 || !IPAddress.TryParse(parts[0], out var ip) || !ip.Equals(sender)
+        if (!LanSearch.IsPrivate(sender) || parts.Length < 3 || !IPAddress.TryParse(parts[0], out var ip) || !ip.Equals(sender)
             || parts[1].Length != 12 || !parts[1].All(Uri.IsHexDigit) || string.IsNullOrWhiteSpace(parts[2])) return null;
         var id = parts[1].ToLowerInvariant();
         return new FoundLight(sender, new Bulb(id, "Surplife " + id[^6..], parts[2], ""));
