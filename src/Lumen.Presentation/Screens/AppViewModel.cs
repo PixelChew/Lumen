@@ -510,7 +510,7 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
                     IsMerossSignedIn, IsMerossSignedIn ? AccountText : "Sign in to Meross", IsMerossSignedIn ? "Manage" : "Sign in")
             };
             if (TapoSetup is { } tapo)
-                providers.Add(Found("tapo", "Tapo", "Tapo account · experimental", tapo.LightCount));
+                providers.Add(Found("tapo", "Tapo", tapo.UsesCloud ? "TP-Link Cloud · experimental" : "Tapo account · experimental", tapo.LightCount));
             foreach (var lan in _services.LanSetups ?? [])
                 providers.Add(Found(lan.Id, lan.Name, "Automatic discovery · experimental", lan.LightCount));
             return providers;

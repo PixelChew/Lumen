@@ -53,10 +53,48 @@ public sealed class LightTests
     }
 
     [Fact]
+    public void SupportsDimmableWhiteBulbsAndSkipsUnsupportedProperties()
+    {
+        var bulb = TapoLight.Read(Parse("""
+            {"device_id":"l510-1","model":"L510E","nickname":"SGFsbHdheQ==","fw_ver":"1.2.0",
+             "device_on":true,"brightness":45}
+            """));
+        Assert.Equal("Hallway", bulb.Bulb.Name);
+        Assert.True(bulb.SupportsBrightness);
+        Assert.False(bulb.SupportsColour);
+        Assert.False(bulb.SupportsWarmth);
+        Assert.Equal(LightMode.White, bulb.State.Mode);
+        Assert.Equal(45, bulb.State.Brightness);
+        Assert.False(bulb.HasChanges(new LightChange { Colour = (255, 0, 0) }));
+        Assert.True(bulb.HasChanges(new LightChange { Brightness = 80, Colour = (255, 0, 0) }));
+
+        var written = Write(bulb, new LightChange { Brightness = 80, Colour = (255, 0, 0) });
+        Assert.Equal(80, written.GetProperty("brightness").GetInt32());
+        Assert.False(written.TryGetProperty("hue", out _));
+        Assert.False(written.TryGetProperty("color_temp", out _));
+    }
+
+    [Fact]
+    public void SupportsRgbOnlyLightStripsWithoutColorTemp()
+    {
+        var strip = TapoLight.Read(Parse("""
+            {"device_id":"l900-1","model":"L900","nickname":"RGVzaw==","fw_ver":"1.0.5",
+             "device_on":true,"brightness":70,"hue":240,"saturation":100}
+            """));
+        Assert.Equal("Desk", strip.Bulb.Name);
+        Assert.True(strip.SupportsColour);
+        Assert.False(strip.SupportsWarmth);
+        Assert.Equal(LightMode.Colour, strip.State.Mode);
+
+        var written = Write(strip, new LightChange { Colour = (0, 255, 0) });
+        Assert.Equal(120, written.GetProperty("hue").GetInt32());
+        Assert.False(written.TryGetProperty("color_temp", out _));
+    }
+
+    [Fact]
     public void RejectsUnsupportedDeviceType()
     {
         Assert.Throws<InvalidOperationException>(() => TapoLight.Read(Parse(Fixture.Replace("L530E", "P100", StringComparison.Ordinal))));
-        Assert.Throws<InvalidOperationException>(() => TapoLight.Read(Parse(Fixture.Replace("L530E", "L510", StringComparison.Ordinal))));
     }
 
     private static JsonElement Write(TapoLight bulb, LightChange change)

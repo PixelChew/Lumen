@@ -34,4 +34,14 @@ public sealed class DiscoveryTests
         Assert.Null(TapoDiscovery.Parse(answer, IPAddress.Parse("8.8.8.8")));
         Assert.Null(TapoDiscovery.Parse(new byte[20], sender));
     }
+
+    [Fact]
+    public void AcceptsOtherTapoLightModelsAndIgnoresPlugs()
+    {
+        var ip = IPAddress.Parse("192.168.1.42");
+        Assert.True(new TapoFound(ip, "1", "SMART.TAPOBULB", "L510E(EU)", "KLAP", 80).IsLight);
+        Assert.True(new TapoFound(ip, "2", "SMART.TAPOBULB", "L630(EU)", "KLAP", 80).IsLight);
+        Assert.True(new TapoFound(ip, "3", "SMART.TAPOBULB", "L900(EU)", "KLAP", 80).IsLight);
+        Assert.False(new TapoFound(ip, "4", "SMART.TAPOPLUG", "P100(EU)", "KLAP", 80).IsLight);
+    }
 }

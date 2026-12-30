@@ -165,7 +165,7 @@ public partial class App : Application
         var secrets = new SecretStore(Path.Combine(folder, "secrets"));
         _meross = new MerossConnection(secrets);
         _tapo = new TapoConnection(secrets);
-        _lanLights = [LanConnection.Surplife(secrets), LanConnection.Xiaomi(secrets)];
+        _lanLights = [LanConnection.Surplife(secrets), LanConnection.Yeelight(secrets)];
         _bulbs = new CompositeBulbService(_meross.Bulbs, [("tapo", _tapo.Bulbs), .. _lanLights.Select(p => (p.Id, p.Bulbs))]);
         // The code is a bigger download than anything else here, so it gets longer.
         var source = new GitHubSource(new HttpClient { Timeout = TimeSpan.FromMinutes(5) });

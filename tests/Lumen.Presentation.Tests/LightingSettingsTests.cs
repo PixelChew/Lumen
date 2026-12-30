@@ -57,12 +57,12 @@ public sealed class LightingSettingsTests
     [Fact]
     public async Task AdditionalBrandsAppearInTheSameSettingsListWithoutFakeConnectionStatus()
     {
-        var test = new TestApp { LanSetups = [new FakeLanSetup("surplife", "Surplife"), new FakeLanSetup("xiaomi", "Xiaomi / Yeelight")] };
+        var test = new TestApp { LanSetups = [new FakeLanSetup("surplife", "Surplife"), new FakeLanSetup("yeelight", "Yeelight")] };
         await using var _ = await test.StartAsync();
-        Assert.Equal(new[] { "meross", "surplife", "xiaomi" }, test.App.LightingProviders.Select(p => p.Id));
+        Assert.Equal(new[] { "meross", "surplife", "yeelight" }, test.App.LightingProviders.Select(p => p.Id));
         Assert.All(test.App.LightingProviders.Skip(1), p => { Assert.False(p.IsConfigured); Assert.Equal("Connect", p.ManageText); });
         Assert.Equal("Surplife", LightingProviderSummary.NameForBulb("surplife:0001"));
-        Assert.Equal("Xiaomi / Yeelight", LightingProviderSummary.NameForBulb("xiaomi:0001"));
+        Assert.Equal("Yeelight", LightingProviderSummary.NameForBulb("yeelight:0001"));
         Assert.NotNull(test.App.LanSetup("surplife"));
     }
 
@@ -79,7 +79,8 @@ public sealed class LightingSettingsTests
     private sealed class FakeLocalSetup : ILocalBulbSetup
     {
         public int LightCount { get; set; }
-        public Task<string?> ConfigureAsync(string username, string password, CancellationToken ct = default) => Task.FromResult<string?>(null);
+        public bool UsesCloud { get; set; }
+        public Task<string?> ConfigureAsync(string username, string password, TapoConnectionMode mode = TapoConnectionMode.Local, CancellationToken ct = default) => Task.FromResult<string?>(null);
         public void Forget() => LightCount = 0;
     }
 }

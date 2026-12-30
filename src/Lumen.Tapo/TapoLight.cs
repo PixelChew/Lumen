@@ -4,23 +4,45 @@ using Lumen.Core;
 
 namespace Lumen.Tapo;
 
-internal sealed record TapoLight(Bulb Bulb, LightState State, int MinKelvin, int MaxKelvin)
+internal sealed record TapoLight(
+    Bulb Bulb,
+    LightState State,
+    bool SupportsBrightness,
+    bool SupportsColour,
+    bool SupportsWarmth,
+    int MinKelvin,
+    int MaxKelvin)
 {
     public static TapoLight Read(JsonElement device)
     {
-        var id = device.GetProperty("device_id").GetString();
-        var model = device.GetProperty("model").GetString();
-        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(model)
-            || !model.StartsWith("L", StringComparison.OrdinalIgnoreCase)
-            || !device.TryGetProperty("hue", out var hue) || !device.TryGetProperty("saturation", out var saturation)
-            || !device.TryGetProperty("color_temp", out var temperature))
-            throw new InvalidOperationException("This is not a supported colour and white Tapo bulb");
+        var id = device.TryGetProperty("device_id", out var idProp) && idProp.ValueKind == JsonValueKind.String
+            ? idProp.GetString() : null;
+        var model = device.TryGetProperty("model", out var modelProp) && modelProp.ValueKind == JsonValueKind.String
+            ? modelProp.GetString() : null;
+        var type = device.TryGetProperty("type", out var typeProp) && typeProp.ValueKind == JsonValueKind.String
+            ? typeProp.GetString() ?? "" : "";
+        var isLightType = string.Equals(type, "SMART.TAPOBULB", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(type, "SMART.TAPOLIGHT", StringComparison.OrdinalIgnoreCase);
 
-        // This first adapter deliberately supports full-colour L530/L535 devices only; their advertised
-        // colour-temperature range (when supplied) takes precedence over the model's documented range.
-        if (!model.StartsWith("L530", StringComparison.OrdinalIgnoreCase) &&
-            !model.StartsWith("L535", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("This Tapo model has not been enabled");
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(model)
+            || (!model.StartsWith("L", StringComparison.OrdinalIgnoreCase) && !isLightType)
+            || !device.TryGetProperty("device_on", out var onProp)
+            || onProp.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            throw new InvalidOperationException("This is not a supported Tapo light");
+
+        var brightnessVal = 100;
+        var supportsBrightness = device.TryGetProperty("brightness", out var brightnessProp) && brightnessProp.TryGetInt32(out brightnessVal);
+        if (!supportsBrightness) brightnessVal = 100;
+
+        int hueVal = 0, satVal = 0;
+        var supportsColour = device.TryGetProperty("hue", out var hueProp) && hueProp.TryGetInt32(out hueVal)
+            && device.TryGetProperty("saturation", out var satProp) && satProp.TryGetInt32(out satVal);
+        if (!supportsColour) (hueVal, satVal) = (0, 0);
+
+        var kelvin = 0;
+        var supportsWarmth = device.TryGetProperty("color_temp", out var tempProp) && tempProp.TryGetInt32(out kelvin);
+        if (!supportsWarmth) kelvin = 0;
+
         var min = 2500;
         var max = 6500;
         if (device.TryGetProperty("color_temp_range", out var range) && range.ValueKind == JsonValueKind.Array && range.GetArrayLength() == 2
@@ -31,32 +53,48 @@ internal sealed record TapoLight(Bulb Bulb, LightState State, int MinKelvin, int
         var name = model;
         if (device.TryGetProperty("nickname", out var nickname) && nickname.ValueKind == JsonValueKind.String)
         {
-            try { name = Encoding.UTF8.GetString(Convert.FromBase64String(nickname.GetString()!)); }
-            catch (FormatException) { /* Leave the model as the name. */ }
+            var raw = nickname.GetString()!;
+            try { name = Encoding.UTF8.GetString(Convert.FromBase64String(raw)); }
+            catch (FormatException) { name = raw; }
         }
         if (string.IsNullOrWhiteSpace(name)) name = model;
-        var firmware = device.TryGetProperty("fw_ver", out var fw) ? fw.GetString() ?? "" : "";
-        var kelvin = temperature.GetInt32();
-        var rgb = RgbFromHs(hue.GetInt32(), saturation.GetInt32());
-        var state = new LightState(device.GetProperty("device_on").GetBoolean(),
-            Math.Clamp(device.GetProperty("brightness").GetInt32(), 1, 100),
-            kelvin > 0 ? LightMode.White : LightMode.Colour, rgb.R, rgb.G, rgb.B,
-            kelvin > 0 ? Math.Clamp((int)Math.Round((kelvin - min) * 100.0 / (max - min)), 0, 100) : 50);
-        return new TapoLight(new Bulb(id, name, model, firmware), state, min, max);
+        var firmware = device.TryGetProperty("fw_ver", out var fw) && fw.ValueKind == JsonValueKind.String ? fw.GetString() ?? "" : "";
+
+        var isColourMode = supportsColour && (!supportsWarmth || kelvin <= 0);
+        var rgb = isColourMode ? RgbFromHs(hueVal, satVal) : ((byte)255, (byte)255, (byte)255);
+        var warmth = supportsWarmth && kelvin > 0
+            ? Math.Clamp((int)Math.Round((kelvin - min) * 100.0 / (max - min)), 0, 100)
+            : 50;
+
+        var state = new LightState(
+            onProp.GetBoolean(),
+            Math.Clamp(brightnessVal, 1, 100),
+            isColourMode ? LightMode.Colour : LightMode.White,
+            rgb.Item1, rgb.Item2, rgb.Item3,
+            warmth);
+
+        return new TapoLight(new Bulb(id, name, model, firmware), state, supportsBrightness, supportsColour, supportsWarmth, min, max);
     }
+
+    public bool HasChanges(LightChange change) =>
+        change.IsOn is not null
+        || (change.Brightness is not null && SupportsBrightness)
+        || (change.Colour is not null && SupportsColour)
+        || (change.Warmth is not null && SupportsWarmth);
 
     public void WriteChange(Utf8JsonWriter writer, LightChange change)
     {
         if (change.IsOn is { } on) writer.WriteBoolean("device_on", on);
-        if (change.Brightness is { } brightness) writer.WriteNumber("brightness", Math.Clamp(brightness, 1, 100));
-        if (change.Colour is { } colour)
+        if (change.Brightness is { } brightness && SupportsBrightness)
+            writer.WriteNumber("brightness", Math.Clamp(brightness, 1, 100));
+        if (change.Colour is { } colour && SupportsColour)
         {
             var (hue, saturation) = HsFromRgb(colour);
-            writer.WriteNumber("color_temp", 0);
+            if (SupportsWarmth) writer.WriteNumber("color_temp", 0);
             writer.WriteNumber("hue", hue);
             writer.WriteNumber("saturation", saturation);
         }
-        if (change.Warmth is { } warmth)
+        if (change.Warmth is { } warmth && SupportsWarmth)
             writer.WriteNumber("color_temp", MinKelvin + (int)Math.Round((MaxKelvin - MinKelvin) * Math.Clamp(warmth, 0, 100) / 100.0));
     }
 

@@ -15,29 +15,30 @@ No brand asks for an IP address or a router reservation.
 | Brand | How it connects | What you do first | What doesn't work |
 | --- | --- | --- | --- |
 | Meross | Account sign-in (unchanged) | Add lights in the Meross app | |
-| Tapo | Tapo account sign-in, lights found automatically | Add bulbs in the Tapo app. Newer firmware also needs **Third-Party Compatibility** turned on | Models other than L530 and L535 |
+| Tapo | Local Wi-Fi discovery (KLAP) or TP-Link Cloud sign-in | Add lights in the Tapo app. Local mode on newer firmware needs **Third-Party Compatibility** turned on | TP-Link accounts with two-step verification in Cloud mode |
 | Surplife | Lights found automatically | Add bulbs in the Surplife app and pick a still colour or white | Bluetooth bulbs, newer wrapped protocols, light strips and effects |
-| Xiaomi / Yeelight | Lights found automatically | Turn on **LAN Control** for each light in the Yeelight app | Mi Home devices that aren't Yeelight colour Wi-Fi lights |
+| Yeelight | Lights found automatically | Turn on **LAN Control** for each light in the Yeelight app | Non-Yeelight Mi Home devices or bulbs without LAN Control |
 
-To connect, open **Settings → Lighting**, choose the brand, and follow the one button. Lumen restarts,
+To connect, open **Settings → Lighting**, choose the brand, and follow the prompts. Lumen restarts,
 then **Lighting → Lights & groups** lists what it found. To add a light bought later, open the brand
-again and repeat. Lights that are switched off during a later search stay saved. **Remove and
+again and repeat. Lights that are switched off during a later local search stay saved. **Remove and
 restart** forgets the brand. Meross setup is still required first to reach Lumen's settings.
 
 ### Finding lights, and finding them again
 
-Lumen saves each light's identity, never its address. It searches from every private network adapter
-of the tablet, and only asks. The search changes nothing on a device.
+Lumen saves each light's identity, never its IP address. In local Wi-Fi mode, it searches from every
+private network adapter of the tablet, and only asks. The search changes nothing on a device.
 
 | Brand | Search | When an address changes |
 | --- | --- | --- |
-| Tapo | TP-Link discovery on UDP 20002 | When a bulb stops answering, or another bulb answers in its place, Lumen searches again and signs in at the new address. The bulb's ID is checked before any command |
+| Tapo (Local Wi-Fi) | TP-Link discovery on UDP 20002 | When a light stops answering, or another answers in its place, Lumen searches again and signs in at the new address. The light's ID is checked before any command |
+| Tapo (TP-Link Cloud) | TP-Link Cloud `getDeviceList` | No local network needed. Works across different Wi-Fi networks |
 | Surplife | UDP broadcast on port 48899 | Lumen searches every 15 seconds, so a command goes to the latest address. A refused connection triggers another search |
-| Xiaomi / Yeelight | Multicast to 239.255.255.250:1982 | As Surplife |
+| Yeelight | Multicast to 239.255.255.250:1982 | As Surplife |
 
-The tablet and the lights must be on the same network and subnet. Guest Wi-Fi, "client isolation",
-separate VLANs and a blocking firewall all stop discovery, and there is no manual address field to
-fall back on. If Windows asks, allow Lumen on private networks.
+For local Wi-Fi discovery, the tablet and the lights must be on the same network and subnet. Guest
+Wi-Fi, "client isolation", separate VLANs and a blocking firewall all stop local discovery. For Tapo
+lights on a different Wi-Fi network, choose **TP-Link Cloud (any network)** in the Tapo dialog.
 
 ## Lighting settings and theming
 
@@ -50,20 +51,19 @@ The dialog uses Lumen's existing dialog and card resources. Test the stock and i
 
 ## Tapo
 
-- **Sign in:** the email and password are used to derive the local KLAP v2 credential. The password is
-  not stored and no request goes to TP-Link's cloud. The credential can authenticate as the account and
-  is kept only in Lumen's Windows DPAPI-encrypted secret store. Never transfer or share that file. It is
-  not included in backups. After changing the Tapo password, sign in again.
-- **Newer firmware:** from about version 1.4, bulbs speak TP-Link's newer TPAP protocol unless
-  **Third-Party Compatibility** is on (Tapo app, **Me → Third-Party Services**). TPAP is undocumented and
-  Lumen doesn't implement it. TP-Link says turning the switch on may reduce the security of your devices.
-  If a future firmware removes KLAP, Lumen will not be able to control Tapo bulbs.
-- **Models:** L530 and L535 colour and tunable-white bulbs using KLAP v2 over HTTP.
-- Commands cover power, brightness, RGB colour and white temperature. State is polled every five seconds
-  (when the previous poll has finished). Identify briefly changes power and restores it. A command is not
-  automatically replayed.
+- **Local Wi-Fi mode:** the email and password are used to derive the local KLAP v2 credential. The
+  password is not stored and no request goes to TP-Link's cloud. State is polled every five seconds.
+- **TP-Link Cloud mode:** signs in to TP-Link Cloud (`wap.tplinkcloud.com`) and stores only the
+  cloud token and light list in Lumen's Windows DPAPI-encrypted secret store. No plaintext password
+  is stored, and credentials are never included in backups or logs. State is polled every 15 seconds.
+- **Newer firmware (local mode):** from about version 1.4, lights speak TP-Link's newer TPAP protocol
+  unless **Third-Party Compatibility** is on (Tapo app, **Me → Third-Party Services**), or you switch
+  to **TP-Link Cloud**.
+- **Models:** supports Tapo `L`-series bulbs and light strips (including L510, L520, L530, L535, L610,
+  L630, L900, L920 and L930), adapting automatically to each light's reported capabilities (power,
+  brightness, colour temperature and RGB colour).
 
-## Surplife and Xiaomi / Yeelight
+## Surplife and Yeelight
 
 Neither needs a cloud username or password. Lumen only saves lights that answer the search and report a
 readable state. Both protocols are unencrypted and discovery is not cryptographic authentication, so use
@@ -75,21 +75,20 @@ claiming one identity are ignored.
   Surplife bulbs still speak this protocol is **unconfirmed without hardware**. If yours doesn't, Lumen
   won't find or read it, and there is no workaround here. If the bulb is off, turn it on before editing
   its appearance to avoid a flash. This may limit saved off-state appearances in routines.
-- **Xiaomi / Yeelight:** the published Yeelight developer LAN protocol, not Xiaomi Home account login.
-  Only colour Wi-Fi lights advertising get_prop, set_power, set_bright, set_rgb and set_ct_abx are
-  eligible. A light without a LAN Control setting can't be used. Other MIoT devices, gateways and
-  Bluetooth or Zigbee bulbs are out of scope. Firmware-dependent command limits and narrower
-  colour-temperature ranges may affect some devices. Editing appearance while a bulb is off is not
-  supported.
+- **Yeelight:** the published Yeelight developer LAN protocol. Only colour Wi-Fi lights advertising
+  get_prop, set_power, set_bright, set_rgb and set_ct_abx are eligible. A light without a LAN Control
+  setting can't be used. Bluetooth or Zigbee bulbs and non-Yeelight Mi Home devices are out of scope.
+  Firmware-dependent command limits and narrower colour-temperature ranges may affect some devices.
+  Editing appearance while a bulb is off is not supported.
 
 ## Provider scope and next steps
 
 | Platform | Direction | Open questions |
 | --- | --- | --- |
 | Meross | Existing cloud provider stays unchanged | Mixed-provider regression and account-expiry UX |
-| Tapo | Account sign-in, discovery and KLAP v2 | Test actual models and firmware. TPAP, dim-only capabilities |
+| Tapo | Account sign-in with local Wi-Fi (KLAP) or TP-Link Cloud option across L-series lights | Test actual models, firmware, and TP-Link Cloud accounts |
 | Surplife | Experimental legacy RGBCW Magic Home adapter | Test exact models. Add wrapped and BLE protocols only when verified |
-| Xiaomi Mi Home | Experimental Yeelight full-colour LAN subset | Obtain actual model and account region for other MIoT devices. Implement broader cloud support using an authorised OAuth client/SDK. Do not borrow another app's OAuth credentials. |
+| Yeelight | Experimental Yeelight full-colour LAN adapter | Test actual Yeelight hardware with LAN Control enabled |
 | Laser SmartHome / Connect SmartHome | Excluded: Laser directs developers to the Tuya platform for its smart-home API. Laser is also retiring its original app. | Reconsider only if a specific device has a verified non-Tuya control path. |
 | Amazon Alexa | Not a separate brand of the household's bulbs. The official Smart Home skill API allows Alexa to send directives to a provider, not a generic client to enumerate/control all devices linked to Alexa. | Keep voice control in Alexa; confirm need for a separate Lumen Alexa feature rather than guessing an undocumented account API. |
 | Smart Life / Tuya | Explicitly excluded | None |

@@ -25,7 +25,7 @@ Updates install overnight. You can turn that off in Lumen.
 
 ## Additional lighting providers
 
-Experimental Tapo, Surplife and Xiaomi / Yeelight support connects under **Settings → Lighting**. Tapo uses your Tapo account, and Lumen finds the lights on your Wi-Fi itself, so there are no IP addresses to enter. It hasn't been tested on real bulbs yet. [Lighting providers](docs/lighting-providers.md) says which models work and what to turn on first. Meross remains the default.
+Experimental Tapo, Surplife and Yeelight support connects under **Settings → Lighting**. Tapo supports local Wi-Fi discovery or TP-Link Cloud sign-in, and Surplife and Yeelight are found automatically on Wi-Fi, with no IP addresses to enter. They have not been tested on real bulbs yet. [Lighting providers](docs/lighting-providers.md) says which models work and what to turn on first. Meross remains the default.
 
 ## Build
 

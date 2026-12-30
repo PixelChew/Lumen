@@ -75,28 +75,42 @@ public sealed partial class SettingsView : UserControl
     private async Task<bool> ShowTapoAsync()
     {
         if (App.TapoSetup is not { } setup) return false;
+        var modeBox = new ComboBox
+        {
+            Header = "Connection",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Items = { "Local Wi-Fi (same network)", "TP-Link Cloud (any network)" },
+            SelectedIndex = setup.UsesCloud ? 1 : 0,
+        };
         var username = new TextBox { Header = "Tapo account email", IsSpellCheckEnabled = false };
         var password = new PasswordBox { Header = "Tapo account password" };
-        const string note = "Experimental, for L530 and L535 colour bulbs. Set them up in the Tapo app first, then sign in with the same account. Lumen finds them on your Wi-Fi. "
-            + "If one doesn't show up, turn on Third-Party Compatibility in the Tapo app under Me, then Third-Party Services.";
+        const string localNote = "Experimental. Works with Tapo bulbs and light strips on your Wi-Fi. Sign in with your Tapo account and Lumen finds them automatically. "
+            + "If a light does not show up, turn on Third-Party Compatibility in the Tapo app under Me, then Third-Party Services, or switch to TP-Link Cloud.";
+        const string cloudNote = "Experimental. Connects through TP-Link Cloud so your Tapo lights work even on a different Wi-Fi network. "
+            + "Sign in with your Tapo account email and password.";
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = setup.UsesCloud ? cloudNote : localNote };
+        modeBox.SelectionChanged += (_, _) => note.Text = modeBox.SelectedIndex == 1 ? cloudNote : localNote;
         try
         {
-            return await ShowFindLightsAsync("Tapo lights", note, [username, password], setup.LightCount > 0, "Sign in and restart",
-                token => setup.ConfigureAsync(username.Text, password.Password, token), setup.Forget);
+            return await ShowFindLightsAsync("Tapo lights", note, [modeBox, username, password], setup.LightCount > 0, "Sign in and restart",
+                token => setup.ConfigureAsync(username.Text, password.Password,
+                    modeBox.SelectedIndex == 1 ? TapoConnectionMode.Cloud : TapoConnectionMode.Local, token),
+                setup.Forget);
         }
         finally { password.Password = ""; }
     }
 
-    private Task<bool> ShowLanAsync(ILanBulbSetup setup) => ShowFindLightsAsync(setup.Name, setup.Instructions, [],
+    private Task<bool> ShowLanAsync(ILanBulbSetup setup) => ShowFindLightsAsync(setup.Name,
+        new TextBlock { TextWrapping = TextWrapping.Wrap, Text = setup.Instructions }, [],
         setup.LightCount > 0, "Find and restart", setup.ConfigureAsync, setup.Forget);
 
     /// <summary>True when Lumen is restarting to use what was found or removed.</summary>
-    private async Task<bool> ShowFindLightsAsync(string title, string note, Control[] fields, bool isConnected, string action,
+    private async Task<bool> ShowFindLightsAsync(string title, TextBlock note, Control[] fields, bool isConnected, string action,
         Func<CancellationToken, Task<string?>> find, Action forget)
     {
         var problem = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var panel = new StackPanel { Width = 440, Spacing = 12 };
-        panel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = note });
+        panel.Children.Add(note);
         foreach (var field in fields) panel.Children.Add(field);
         panel.Children.Add(problem);
         var dialog = new ContentDialog

@@ -22,8 +22,8 @@ public sealed class LanConnection : ILanBulbSetup, IAsyncDisposable
     public static LanConnection Surplife(ISecretStore store) => new(store, new SurplifeProtocol(), "surplife", "Surplife",
         "Experimental. Set up your bulbs in the Surplife app first and give them a still colour or white. Lumen finds them on your Wi-Fi. Bluetooth bulbs and newer light strips don't work.",
         "No Surplife lights found. Check they're on and on the same Wi-Fi as this tablet.");
-    public static LanConnection Xiaomi(ISecretStore store) => new(store, new YeelightProtocol(), "xiaomi", "Xiaomi / Yeelight",
-        "Experimental. Turn on LAN Control for each colour light in the Yeelight app. Lumen finds them on your Wi-Fi. Other Mi Home devices don't work.",
+    public static LanConnection Yeelight(ISecretStore store) => new(store, new YeelightProtocol(), "yeelight", "Yeelight",
+        "Experimental. Turn on LAN Control for each colour light in the Yeelight app. Lumen finds them on your Wi-Fi.",
         "No Yeelight lights found. Check LAN Control is on and they're on the same Wi-Fi as this tablet.");
 
     internal LanConnection(ISecretStore store, ILanProtocol protocol, string id, string name, string instructions, string notFound)

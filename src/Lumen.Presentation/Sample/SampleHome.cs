@@ -42,14 +42,15 @@ public static class SampleHome
             // Writes and reads only the file picked.
             Backup: new Lumen.Services.Storage.BackupService(time, themes),
             Picks: new SamplePicks(movies != "off"), Themes: themes, TapoSetup: new SampleTapoSetup(),
-            LanSetups: [new SampleLanSetup("surplife", "Surplife"), new SampleLanSetup("xiaomi", "Xiaomi / Yeelight")]);
+            LanSetups: [new SampleLanSetup("surplife", "Surplife"), new SampleLanSetup("yeelight", "Yeelight")]);
     }
 
     // Sample mode previews all provider rows without network access or stored credentials.
     private sealed class SampleTapoSetup : ILocalBulbSetup
     {
         public int LightCount => 0;
-        public Task<string?> ConfigureAsync(string username, string password, CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
+        public bool UsesCloud => false;
+        public Task<string?> ConfigureAsync(string username, string password, TapoConnectionMode mode = TapoConnectionMode.Local, CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
         public void Forget() { }
     }
 

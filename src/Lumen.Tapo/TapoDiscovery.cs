@@ -10,8 +10,9 @@ namespace Lumen.Tapo;
 /// <summary>A TP-Link device that answered the search. It is not trusted until it has accepted the sign in.</summary>
 internal sealed record TapoFound(IPAddress Address, string Id, string Type, string Model, string Scheme, int Port)
 {
-    public bool IsColourBulb => Type == "SMART.TAPOBULB"
-        && (Model.StartsWith("L530", StringComparison.OrdinalIgnoreCase) || Model.StartsWith("L535", StringComparison.OrdinalIgnoreCase));
+    public bool IsLight => (string.Equals(Type, "SMART.TAPOBULB", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(Type, "SMART.TAPOLIGHT", StringComparison.OrdinalIgnoreCase))
+        && Model.StartsWith("L", StringComparison.OrdinalIgnoreCase);
     /// <summary>Newer firmware answers another way until Third-Party Compatibility is on in the Tapo app.</summary>
     public bool SpeaksKlap => Scheme == "KLAP";
 }

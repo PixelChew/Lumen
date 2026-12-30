@@ -22,7 +22,7 @@ public sealed record LightingProviderSummary(string Id, string Name, string Conn
         {
             "tapo" => "Tapo",
             "surplife" => "Surplife",
-            "xiaomi" => "Xiaomi / Yeelight",
+            "yeelight" => "Yeelight",
             _ => "Other provider",
         };
     }

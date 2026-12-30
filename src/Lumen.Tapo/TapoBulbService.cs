@@ -8,12 +8,13 @@ namespace Lumen.Tapo;
 /// for again whenever it stops answering.</summary>
 internal sealed class TapoBulbService : IBulbService
 {
-    internal sealed class Device(Bulb bulb, string discoveryId)
+    internal sealed class Device(Bulb bulb, string discoveryId, ITapoClient? directClient = null)
     {
         public Bulb Bulb { get; } = bulb;
         public string DiscoveryId { get; } = discoveryId;
+        public bool IsDirect { get; } = directClient is not null;
         public TapoFound? At { get; set; }
-        public ITapoClient? Client { get; set; }
+        public ITapoClient? Client { get; set; } = directClient;
         public SemaphoreSlim Gate { get; } = new(1, 1);
         public BulbStatus? Last { get; set; }
     }
@@ -108,7 +109,7 @@ internal sealed class TapoBulbService : IBulbService
                 _found = await _search(ct).ConfigureAwait(false);
                 _searched = _time.GetUtcNow();
             }
-            found = _found.FirstOrDefault(f => f.Id == device.DiscoveryId && f.IsColourBulb && f.SpeaksKlap);
+            found = _found.FirstOrDefault(f => f.Id == device.DiscoveryId && f.IsLight && f.SpeaksKlap);
         }
         finally { _searchGate.Release(); }
         if (found is null || found == device.At) return false;
@@ -128,6 +129,8 @@ internal sealed class TapoBulbService : IBulbService
     // Every write follows one of these, so it goes to the address where this bulb has just proved who it is.
     private async Task<TapoLight> ReadAsync(Device device, CancellationToken ct)
     {
+        if (device.IsDirect)
+            return await ReadHereAsync(device, ct).ConfigureAwait(false);
         if (device.Client is null)
         {
             if (!await MoveAsync(device, ct).ConfigureAwait(false)) throw new InvalidOperationException("Tapo light was not found");
@@ -180,6 +183,11 @@ internal sealed class TapoBulbService : IBulbService
         try
         {
             var light = await ReadAsync(device, linked.Token).ConfigureAwait(false);
+            if (!light.HasChanges(change))
+            {
+                Publish(device, new BulbStatus(id, true, light.State));
+                return new BulbResult(id, true);
+            }
             await device.Client!.CallAsync("set_device_info", writer => light.WriteChange(writer, change), linked.Token).ConfigureAwait(false);
             var reported = await ReadAsync(device, linked.Token).ConfigureAwait(false);
             Publish(device, new BulbStatus(id, true, reported.State));
