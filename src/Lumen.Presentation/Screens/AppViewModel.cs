@@ -491,7 +491,35 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
     public string PlaceText => _settings.PlaceName ?? "Not set";
     public bool HasPlace => _settings is { Latitude: not null, Longitude: not null };
     public string ThemeText => Themes.ActiveName;
-    public string AccountText => _services.Account.Email ?? (_services.Account.IsSignedIn ? "Signed in" : "Signed out");
+    public ILocalBulbSetup? TapoSetup => _services.TapoSetup;
+    public ILanBulbSetup? LanSetup(string id) => _services.LanSetups?.FirstOrDefault(p => p.Id == id);
+    public bool IsMerossSignedIn => _services.Account.IsSignedIn;
+    public string AccountText => _services.Account.Email ?? (IsMerossSignedIn ? "Signed in" : "Signed out");
+    public void ReconnectMeross() => OpenSetup(SetupReason.SignInAgain);
+
+    // Snapshot individual backends rather than the aggregate room status. No network request or secret read.
+    public IReadOnlyList<LightingProviderSummary> LightingProviders
+    {
+        get
+        {
+            var composite = _services.Bulbs as CompositeBulbService;
+            var providers = new List<LightingProviderSummary>
+            {
+                new("meross", "Meross", "Cloud account", IsMerossSignedIn
+                    ? composite?.ProviderStatus("") ?? _services.Bulbs.Status : ConnectionStatus.SignedOut,
+                    IsMerossSignedIn, IsMerossSignedIn ? AccountText : "Sign in to Meross", IsMerossSignedIn ? "Manage" : "Sign in")
+            };
+            if (TapoSetup is { } tapo)
+                providers.Add(Found("tapo", "Tapo", tapo.UsesCloud ? "TP-Link Cloud · experimental" : "Tapo account · experimental", tapo.LightCount));
+            foreach (var lan in _services.LanSetups ?? [])
+                providers.Add(Found(lan.Id, lan.Name, "Automatic discovery · experimental", lan.LightCount));
+            return providers;
+
+            LightingProviderSummary Found(string id, string name, string connection, int count) => new(id, name, connection,
+                composite?.ProviderStatus(id) ?? ConnectionStatus.SignedOut, count > 0,
+                count == 0 ? "Add compatible bulbs" : $"{count} configured {(count == 1 ? "bulb" : "bulbs")}", count > 0 ? "Manage" : "Connect");
+        }
+    }
 
     public bool DimScreen
     {
@@ -819,7 +847,8 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
         catch (Exception e)
         {
             Log.Warning("Lights", "Could not list the lights", e);
-            worked = false;
+            // An incomplete inventory must not prevent an already-connected secondary provider from working.
+            worked = _services.Bulbs is CompositeBulbService && _services.Bulbs.Status == ConnectionStatus.Connected;
         }
         var read = new TaskCompletionSource();
         _ui.Post(async () =>

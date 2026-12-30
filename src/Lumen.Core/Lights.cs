@@ -85,3 +85,29 @@ public interface ISecretStore
     void Write(string name, string value);
     void Delete(string name);
 }
+
+/// <summary>How a Tapo connection talks to its lights.</summary>
+public enum TapoConnectionMode { Local, Cloud }
+
+/// <summary>Setup for a brand that signs in with an account, either on the home Wi-Fi or through its cloud.
+/// Credentials are never part of Settings or a backup. Changes take effect at the next launch.</summary>
+public interface ILocalBulbSetup
+{
+    int LightCount { get; }
+    bool UsesCloud { get; }
+    /// <summary>Null when the lights were found and saved, otherwise what to tell the person.</summary>
+    Task<string?> ConfigureAsync(string username, string password, TapoConnectionMode mode = TapoConnectionMode.Local, CancellationToken ct = default);
+    void Forget();
+}
+
+/// <summary>Setup for a brand that only needs its lights found on the home network.</summary>
+public interface ILanBulbSetup
+{
+    string Id { get; }
+    string Name { get; }
+    string Instructions { get; }
+    int LightCount { get; }
+    /// <summary>Null when lights were found and saved, otherwise what to tell the person.</summary>
+    Task<string?> ConfigureAsync(CancellationToken ct = default);
+    void Forget();
+}

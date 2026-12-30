@@ -2,6 +2,8 @@ using Lumen.App.Platform;
 using Lumen.Core;
 using Lumen.Meross;
 using Lumen.Music;
+using Lumen.Tapo;
+using Lumen.LanLights;
 using Lumen.Presentation;
 using Lumen.Presentation.Sample;
 using Lumen.Presentation.Screens;
@@ -23,6 +25,9 @@ public partial class App : Application
     private Window? _window;
     private AppViewModel? _model;
     private MerossConnection? _meross;
+    private TapoConnection? _tapo;
+    private LanConnection[] _lanLights = [];
+    private CompositeBulbService? _bulbs;
     private WakeWatcher? _wake;
     private Updater? _updater;
     private DispatcherQueueTimer? _healthy;
@@ -159,6 +164,9 @@ public partial class App : Application
         var web = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         var secrets = new SecretStore(Path.Combine(folder, "secrets"));
         _meross = new MerossConnection(secrets);
+        _tapo = new TapoConnection(secrets);
+        _lanLights = [LanConnection.Surplife(secrets), LanConnection.Yeelight(secrets)];
+        _bulbs = new CompositeBulbService(_meross.Bulbs, [("tapo", _tapo.Bulbs), .. _lanLights.Select(p => (p.Id, p.Bulbs))]);
         // The code is a bigger download than anything else here, so it gets longer.
         var source = new GitHubSource(new HttpClient { Timeout = TimeSpan.FromMinutes(5) });
         var updates = Path.Combine(folder, "updates");
@@ -166,13 +174,13 @@ public partial class App : Application
         _updater = new Updater(source, installer, TimeProvider.System, AppInfo.Commit, updates,
             () => _window?.DispatcherQueue.TryEnqueue(() => _ = CloseForUpdateAsync()), AppInfo.Version);
         var themes = new ThemeStore(Path.Combine(folder, "themes"));
-        return new AppServices(_meross.Account, _meross.Bulbs,
+        return new AppServices(_meross.Account, _tapo.LightCount == 0 && _lanLights.All(p => p.LightCount == 0) ? _meross.Bulbs : _bulbs,
             new OpenMeteoWeatherService(web),
             new SettingsStore(folder), new DeviceStatusReader(), TimeProvider.System, _meross.CheckConnection,
             new WindowsPlaces(new OpenMeteoPlaceSearch(web), new PlaceNames(web)), new SystemControls(() => _window?.Close(), () => _ = RestartAsync()), () => new MusicService(), new CoverReader(web), _updater,
             new BackupService(TimeProvider.System, themes),
             new TmdbPicksService(web, secrets),
-            themes);
+            themes, _tapo, _lanLights);
     }
 
     /// <summary>Wakes once a minute, just after the minute changes.</summary>
@@ -223,6 +231,9 @@ public partial class App : Application
     {
         _updater?.Dispose();
         if (_model is not null) await _model.DisposeAsync();
+        if (_bulbs is not null) await _bulbs.DisposeAsync();
+        if (_tapo is not null) await _tapo.DisposeAsync();
+        foreach (var provider in _lanLights) await provider.DisposeAsync();
         if (_meross is not null) await _meross.DisposeAsync();
         Log.Sink = null;
         _log?.Dispose();

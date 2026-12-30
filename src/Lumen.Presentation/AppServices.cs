@@ -19,7 +19,9 @@ public sealed record AppServices(
     IUpdates? Updates = null,
     IBackupService? Backup = null,
     IPicksService? Picks = null,
-    IThemeStore? Themes = null);
+    IThemeStore? Themes = null,
+    ILocalBulbSetup? TapoSetup = null,
+    IReadOnlyList<ILanBulbSetup>? LanSetups = null);
 
 /// <summary>The things System can do to this device.</summary>
 public interface ISystemControls

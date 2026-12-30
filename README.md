@@ -23,6 +23,10 @@ Lumen isn't signed, so Windows may show a warning. Choose **More info**, then **
 
 Updates install overnight. You can turn that off in Lumen.
 
+## Additional lighting providers
+
+Experimental Tapo, Surplife and Yeelight support connects under **Settings → Lighting**. Tapo supports local Wi-Fi discovery or TP-Link Cloud sign-in, and Surplife and Yeelight are found automatically on Wi-Fi, with no IP addresses to enter. They have not been tested on real bulbs yet. [Lighting providers](docs/lighting-providers.md) says which models work and what to turn on first. Meross remains the default.
+
 ## Build
 
 You need Windows 11, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and the [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with **Desktop development with C++**.

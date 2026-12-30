@@ -22,8 +22,10 @@ public sealed partial class BulbChoice : ObservableObject
     }
 
     public string Id { get; }
+    public string ProviderName => _owner.ShowProviderNames ? LightingProviderSummary.NameForBulb(Id) : "";
+    public string SelectionLabel => ProviderName.Length == 0 ? Name : $"{Name}, {ProviderName}";
     /// <summary>Changed by typing in the box.</summary>
-    [ObservableProperty] public partial string Name { get; set; }
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SelectionLabel))] public partial string Name { get; set; }
     [ObservableProperty] public partial bool IsChosen { get; set; }
     [ObservableProperty] public partial LightAppearance Icon { get; internal set; } = LightAppearance.Off;
 
@@ -95,6 +97,10 @@ public sealed partial class SetupViewModel : ObservableObject
     }
 
     public SetupReason Reason { get; private set; }
+    internal bool ShowProviderNames => _services.Bulbs is CompositeBulbService;
+    public string NoLightsText => ShowProviderNames
+        ? "Check the lighting provider connections and add lights in their brand apps, then try again"
+        : "Add your lights in the Meross app, then try again";
     public ObservableCollection<BulbChoice> Bulbs { get; } = [];
     public ObservableCollection<GroupChoice> Groups { get; } = [];
 
