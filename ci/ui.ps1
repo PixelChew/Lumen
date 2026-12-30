@@ -127,6 +127,17 @@ function Section($name, [scriptblock]$body, $extra = @()) {
   catch { Fail "$_"; try { Shot "error-$name" } catch {} }
   Stop-App
 }
+# Uses the Windows file picker.
+function Choose($button, $path) {
+  if (-not (Tap $button)) { return }
+  Start-Sleep 2
+  if ([Touch]::Title() -notmatch '^(Open|Save As)$') { Fail "$button opened no file picker"; Shot 'no-picker'; return }
+  SendText "$path{ENTER}"; Start-Sleep 3
+  if ([Touch]::Title() -match '^(Open|Save As|Confirm Save As)$') { Fail "$button left the file picker open"; Shot 'picker-stuck'; SendText '{ESC}{ESC}' }
+}
+$files = Join-Path $env:RUNNER_TEMP "lumen-$Tag"; New-Item -ItemType Directory -Force $files | Out-Null
+$backup = Join-Path $files 'screens.lumenbackup'
+$junk = Join-Path $files 'junk.lumenbackup'; Set-Content $junk 'this is not a backup' -Encoding ascii
 $script:ran = 0
 
 Section 'home' {
@@ -196,7 +207,7 @@ Section 'settings' {
   if (Tap 'Movies & TV') { Shot 'movies-key'; [void](Tap 'Close') }
   if (Tap 'Page order') { Shot 'page-order'; [void](Tap 'Cancel') }
   Up
-  if (Tap 'Updates') { Shot 'updates'; if (Tap "What's new") { Shot 'updates-whats-new' }; [void](Tap 'Close') }
+  if (Tap 'Updates') { Shot 'updates'; Flip 'Install updates automatically'; Shot 'updates-off'; Flip 'Install updates automatically'; if (Tap "What's new") { Shot 'updates-whats-new' }; [void](Tap 'Close') }
   Launch @(); CloseNews; OpenSettings
   if (Tap 'Weather location') { Shot 'place'; if (Tap 'Town') { SendText 'Newc'; Start-Sleep 2; Shot 'place-typed' }; TapAt 0.05 0.9; if (-not (Tap 'Back' -Optional)) { [void](Tap 'Done' -Optional) }; Shot 'place-back' }
   Launch @(); CloseNews; OpenSettings
@@ -206,7 +217,33 @@ Section 'tour' {
   OpenSettings; Up
   if (Tap 'Replay tour') { for ($i = 1; $i -le 12; $i++) { Shot "tour-$i"; if (-not (Tap 'Next' -Optional)) { break } }; if (-not (Tap 'Done' -Optional)) { [void](Tap 'Skip' -Optional) }; Shot 'after-tour' }
 }
-# Choose lights, group them and finish. Backup and restore is not offered in sample mode, so the unit tests cover it.
+# Export, restore the same file, then offer a file that is not a backup.
+Section 'backup' {
+  OpenSettings; Up
+  if (Tap 'Backup & restore') {
+    Shot 'backup'
+    Choose 'Export backup' $backup; Shot 'exported'
+    if (-not (Test-Path $backup)) { Fail 'no backup file was written' }
+    Choose 'Restore backup' $backup; Shot 'restore-question'
+    if (Tap 'Restore') { Start-Sleep 4; Shot 'restored' }
+    Choose 'Restore backup' $junk; Shot 'junk-refused'
+    if (Find 'Restore') { Fail 'a file that is not a backup was offered for restore' }
+    [void](Tap 'Close')
+  }
+}
+# A new install restores a backup in place of choosing lights.
+Section 'setup-restore' {
+  if (Tap 'Get started') {
+    $edit = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Edit)
+    for ($i = 0; $i -lt 10 -and -not ($box = $script:root.FindAll('Descendants', $edit) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -First 1); $i++) { Start-Sleep 1 }
+    if ($box) { TapE $box; SendText 'test@example.com{TAB}sample{ENTER}' } else { Fail 'no email box' }
+    Start-Sleep 4
+    # The file the backup section wrote.
+    Choose 'Restore backup' $backup; Start-Sleep 2; Shot 'first-restored'
+    if (Tap 'Done') { Start-Sleep 2; [void](Tap 'Skip' -Optional); Shot 'first-home' }
+  }
+} @('--view', 'setup')
+# Choose lights, group them and finish.
 Section 'setup' {
   Shot 'welcome'
   if (Tap 'Get started') {
@@ -231,7 +268,7 @@ Section 'themes' {
   OpenSettings
   if (Tap 'Theme') {
     Shot 'themes'; Swipe 0.5 0.7 0.5 0.35; Shot 'themes-end'
-    if (Tap 'Remove' -Optional) { Start-Sleep 2; Shot 'removed' }
+    if (Tap 'Remove' -Optional) { Shot 'remove-question'; if (Tap 'Remove theme') { Start-Sleep 2; Shot 'removed' } }
     [void](Tap 'Close'); Shot 'settings-after-themes'
   }
 }

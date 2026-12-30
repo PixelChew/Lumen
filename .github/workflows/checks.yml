@@ -71,6 +71,7 @@ jobs:
           - { tag: movies, only: "movies,title" }
           - { tag: settings, only: "settings,tour" }
           - { tag: setup, only: "setup" }
+          - { tag: backup, only: "backup,setup-restore" }
           - { tag: theme, only: "home,pages,themes", theme: themes/starter }
     steps:
       - uses: actions/checkout@v7
