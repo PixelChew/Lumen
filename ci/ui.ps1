@@ -160,7 +160,7 @@ Section 'pages' {
   GoTo 'Restart Lumen'; Shot 'system'
   if (Tap 'Activity log') { Shot 'log'; Swipe 0.5 0.7 0.5 0.3; Shot 'log-end'; if (Tap 'Problems only') { Shot 'log-problems' }; [void](Tap 'Close') }
   foreach ($b in 'Restart Lumen', 'Exit Lumen', 'Restart device', 'Shut down device') { if (Tap $b) { Shot ($b.ToLower().Replace(' ', '-')); if (-not (Tap 'Cancel' -Optional)) { TapAt 0.05 0.5 } } }
-  if (Tap 'Suggest a feature') { Shot 'suggest'; [void](Tap 'Cancel') }
+  if (Tap 'Suggest a feature') { Shot 'suggest'; [void](Tap 'Close') }
 }
 Section 'movies' {
   GoTo 'View genres'; Shot 'movies'
