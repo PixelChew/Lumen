@@ -180,12 +180,11 @@ Section 'title' {
   if (Tap 'View genres') {
     Shot 'genres'; Up; Up; Shot 'genres-end'; Down; Down
     if (Tap 'Action') { Shot 'genre-picked' }
-    [void](Tap 'Back'); Shot 'movies-after-genres'; [void](Tap 'Clear')
+    Shot 'movies-after-genres'; [void](Tap 'Clear')
   }
   if (Tap 'Nine Fathoms') {
     Start-Sleep 2; Shot 'title'
-    Swipe 0.9 0.88 0.35 0.88; Swipe 0.9 0.88 0.2 0.88; Shot 'watch-on-end'
-    if (Tap 'More') { Shot 'description-open'; Up; Shot 'description-open-scrolled'; Down; [void](Tap 'Less'); Shot 'description-closed' }
+    if (Tap 'More' -Optional) { Shot 'description-open'; Up; Shot 'description-open-scrolled'; Down; [void](Tap 'Less'); Shot 'description-closed' }
     [void](Tap 'Back')
   }
 }
