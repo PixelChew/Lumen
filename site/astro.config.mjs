@@ -12,7 +12,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Lumen",
-      description: "How Lumen works, and how to make it yours.",
+      description: "Lumen is a free Windows app that puts your Meross lights, Google Cast music, the weather, movies and TV on one touchscreen for the wall.",
       favicon: "/favicon.svg",
       customCss: ["./src/styles/lumen.css"],
       social: [{ icon: "github", label: "Lumen on GitHub", href: codeUrl }],
