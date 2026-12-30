@@ -1,0 +1,40 @@
+---
+title: Make Lumen yours
+description: How Lumen works behind the screen, and how to add to it.
+tableOfContents: false
+---
+
+import { Image } from "astro:assets";
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import Tiles from "../../components/Tiles.astro";
+import home from "../../assets/home.png";
+import prompt from "../../prompts/index.txt?raw";
+
+<Image src={home} alt="Lumen's Home screen: the weather, six lights and a panel for the whole room" loading="eager" />
+
+Lumen is a Windows app that turns a tablet on the wall into a panel for the lights, weather and music in a room. The app shows you how to use it. These pages show you how it works, so you can change it.
+
+You don't need to know anything about smart homes to follow them.
+
+<Tiles
+  tiles={[
+    { title: "Install Lumen", text: "Get it running on your PC or tablet", href: "./install/", icon: "Download", light: "#FFA757" },
+    { title: "Set up your lights", text: "What Lumen needs, and what it saves", href: "./set-up-lights/", icon: "Bulb", light: "#FF8A2A" },
+    { title: "Make a theme", text: "New colours and shapes, no code", href: "./make-a-theme/", icon: "Color", light: "#12C9A8" },
+    { title: "How lights work", text: "From your finger to the bulb", href: "./how-lights-work/", icon: "Plug", light: "#FFD6AE" },
+    { title: "Add a light brand", text: "Make Lumen talk to other bulbs", href: "./add-a-light-brand/", icon: "Code", light: "#2B55FF", dark: true },
+    { title: "Change Lumen itself", text: "Where everything lives in the code", href: "./change-lumen/", icon: "Wrench", light: "#FF4438" },
+  ]}
+/>
+
+## Which page do I need?
+
+| I want to | Go to | Code needed |
+| --- | --- | --- |
+| Change how Lumen looks | [Make a theme](./make-a-theme/) | No |
+| Use bulbs that aren't Meross | [Add a light brand](./add-a-light-brand/) | Yes |
+| Add a feature, a screen or a service | [Change Lumen itself](./change-lumen/) | Yes |
+
+Every page starts with a box you can open and give to an AI agent. It does the steps for you. The rest of the page is the same job by hand.
+
+<AgentPrompt does="work out where to start" prompt={prompt} />

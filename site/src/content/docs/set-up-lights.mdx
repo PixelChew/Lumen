@@ -1,0 +1,63 @@
+---
+title: Set up your lights
+description: What Lumen needs before you start, and what happens when you sign in.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import prompt from "../../prompts/set-up-lights.txt?raw";
+
+<AgentPrompt does="get your lights ready" prompt={prompt} />
+
+Lumen works with **Meross** lights. Other brands need [some code](../add-a-light-brand/).
+
+## Before you open Lumen
+
+<Steps>
+
+1. **Put the bulbs in and turn them on at the wall.** A smart bulb needs power all the time. If the wall switch is off, nothing can reach it.
+
+2. **Add each bulb in the Meross app on your phone.** The Meross app connects the bulb to your Wi-Fi. Lumen can't do that part.
+
+3. **Check that the Meross app can change them.** If it works there, it will work in Lumen.
+
+4. **Have your Meross email and password ready.** If you use a sign-in code, keep your code app close too.
+
+</Steps>
+
+## In Lumen
+
+Lumen guides you through this part. You sign in, tick the lights you want, put bulbs that belong together into groups, and choose your town for the weather.
+
+The bulbs often arrive with names you won't recognise. Press **Blink** next to one and watch which light flashes.
+
+Your choices are only saved at the last step, so you can go back and change them.
+
+## What happens when you sign in
+
+1. Lumen sends your email and password to Meross over a secure connection. The password is used once and never saved.
+2. Meross sends back a **token**. A token is like a wristband at an event. It proves you've been let in, so you don't show your ticket again.
+3. Lumen locks the token and your email away in a file that only your Windows account can open.
+4. From then on Lumen shows the token whenever it connects.
+
+**Sign out** in **System > Lumen settings > Meross account** throws the token away.
+
+## Good to know
+
+- **Lights need the internet.** Lumen talks to Meross, and Meross talks to the bulb. Without internet Lumen can't reach them, and only the wall switch works.
+- **The bulbs can be on a different Wi-Fi from Lumen.** They only have to reach Meross.
+- **Only lights show up.** Meross plugs, switches and sensors are left out.
+- **One Meross account at a time.** Add all your lights to the same one.
+- **Lumen never updates your bulbs.** That stays in the Meross app.
+
+## If a light is missing
+
+| What you see | What to check |
+| --- | --- |
+| That email or password did not work | Sign in to the Meross app with the same details |
+| Could not connect. Try again in a few minutes | Your internet, or too many tries in a row. Meross makes you wait |
+| No lights found | Add the bulbs in the Meross app first, then press **Try again** |
+| One light says **Could not connect** | That bulb is off at the wall, or too far from the Wi-Fi |
+| Every light says **Could not connect** | The internet, or Meross itself. Lumen keeps trying, so leave it open |
+
+To see what Lumen tried, open **System > Activity log**. It never holds your password or token.

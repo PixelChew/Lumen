@@ -1,0 +1,30 @@
+Add my brand of smart lights to Lumen, a Windows wall panel app written in C# (.NET 10, WinUI 3, Native AOT). I'm not a programmer, so you write the code and I tell you what the lights do.
+
+{{code}}
+Read this guide before you start: {{page}}
+Then read src/Lumen.Core/Lights.cs, src/Lumen.Presentation/Lights/LightsController.cs, SampleBulbs in src/Lumen.Presentation/Sample/SampleHome.cs, and RealServices() in src/Lumen.App/App.xaml.cs.
+
+First ask me which brand and model I have, and whether they are on the same Wi-Fi as this PC. Find the maker's own developer documentation and read it. If the maker doesn't publish one, stop and tell me my choices.
+
+Then:
+1. Make a new project, src/Lumen.<Brand>, that references only Lumen.Core. If I have the Lumen.MyBrand template from the guide, start from it: MyBrandBulbs.cs is finished, and you write a class that implements IMyBrandApi.
+2. Implement IBulbService and IBulbAccount. What Lumen expects:
+   - Brightness 1 to 100. Warmth 0 (warmest) to 100 (coolest). LightChange fields left null stay as they are.
+   - ApplyAsync returns a result for each bulb. A failed bulb never stops the others.
+   - Raise BulbChanged after every change, and when a light is changed somewhere else.
+   - A light that is off stays off when only its colour or brightness is sent.
+   - GetBulbsAsync is called once before any bulb is read. Bulb IDs never change.
+   - RestoreAsync runs at every start. Lumen gives a service 20 seconds, then starts without it.
+3. Swap it in for Meross in App.xaml.cs, and add the project reference in Lumen.App.csproj. Don't delete Lumen.Meross, other projects use LatestValueSender from it.
+4. Change the words that say Meross in SetupViewModel.cs, AppViewModel.cs, SetupView.xaml and SettingsView.xaml.
+5. Write tests with a fake of the maker's service. Tests must never reach a real light.
+6. Build into "$HOME\Lumen-test". Copy %LOCALAPPDATA%\Lumen somewhere safe first, because test builds share it. Then open it, and ask me what the lights are doing. Close it when we're done, because Lumen swaps itself for the newest official release between 2 and 5 AM.
+7. When I want to use it every day, offer to point Repo and AppDownloads in src/Lumen.Services/Updates/GitHubSource.cs at my own fork, so that doesn't happen.
+
+Rules:
+- It must work with Native AOT. Use System.Text.Json source generation, no reflection and no dynamic loading.
+- Everything takes a cancellation token, and nothing blocks. Warnings count as errors.
+- Keep keys and tokens only in ISecretStore. Never store a password. Never print or log any of them, and never ask me to paste one into this chat.
+- Use plain .NET with nothing from Windows, so the brand could work on Linux later. If something really needs Windows, stop and tell me.
+- Only use calls that are in the maker's documentation. Never start a firmware update.
+- Tell me before you turn real lights on or off, and tell me plainly what you couldn't test.

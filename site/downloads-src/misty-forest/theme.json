@@ -1,0 +1,64 @@
+{
+  // A worked example. Misty at dawn, green through the day and dark at night.
+  "schemaVersion": 1,
+  "id": "misty-forest",
+  "name": "Misty forest",
+  "author": "Lumen docs",
+  "version": "1.0.0",
+  "description": "A forest that is misty at dawn and dark at night",
+  "base": "default",
+
+  "colours": {
+    "accent": "#FF7FC08A",
+    "windowBackground": "#FF1D3326",
+    "card": "#CC24402F",
+  },
+  "shapes": {
+    "cardCornerRadius": 16,
+  },
+  "lightIndicator": {
+    "shape": "Squircle",
+    "glowStrength": 0.3,
+  },
+
+  // This background covers day and sunset.
+  "background": {
+    "kind": "LinearGradient",
+    "angle": 180,
+    "followsWeather": false,
+    "stops": [
+      { "colour": "#FF3F6B4C", "offset": 0 },
+      { "colour": "#FF16291D", "offset": 1 },
+    ],
+  },
+  "weatherCard": {
+    "style": "TintedCard",
+  },
+
+  // Only what changes goes in here. Everything else stays as it is above.
+  "times": {
+    "dawn": {
+      "colours": {
+        "accent": "#FFF2C98A",
+      },
+      "background": {
+        "stops": [
+          { "colour": "#FF8FA79A", "offset": 0 },
+          { "colour": "#FF2B4636", "offset": 1 },
+        ],
+      },
+    },
+    "night": {
+      "colours": {
+        "accent": "#FF9DB7E8",
+        "card": "#CC101C18",
+      },
+      "background": {
+        "stops": [
+          { "colour": "#FF14241F", "offset": 0 },
+          { "colour": "#FF060C0A", "offset": 1 },
+        ],
+      },
+    },
+  },
+}

@@ -1,0 +1,160 @@
+---
+title: Make a theme
+description: Change how Lumen looks by editing one text file. No code, and nothing you type can break the app.
+---
+
+import { Steps, Aside } from "@astrojs/starlight/components";
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import Download from "../../components/Download.astro";
+import HomeDrawing from "../../components/HomeDrawing.astro";
+import prompt from "../../prompts/make-a-theme.txt?raw";
+
+<AgentPrompt does="make a theme with you" prompt={prompt} />
+
+A theme is a folder with a text file in it called **theme.json**. Each line in the file sets one thing, such as a colour. You can add pictures and fonts too. If you leave a line out, or get one wrong, Lumen keeps its own look for that part.
+
+## Get the template
+
+<Download file="my-first-theme.zip" title="Theme template">Every common setting with notes, ready to edit</Download>
+
+You can also get it from Lumen, in **System > Lumen settings > Theme > Export template**.
+
+Want to see a finished one first? This one is misty at dawn, green through the day and dark at night.
+
+<Download file="misty-forest.lumenskin" title="Misty forest">A finished theme. Import it, or rename it to .zip to look inside</Download>
+
+## Your first theme
+
+<Steps>
+
+1. **Unpack the template.** Right-click **my-first-theme.zip**, choose **Extract All** and press **Extract**.
+
+2. **Open theme.json in Notepad.** Right-click it, choose **Open with** and pick **Notepad**. Lines that start with `//` are notes. Lumen skips them.
+
+3. **Give it a name.** Change these two lines near the top. The `id` is the short name Lumen files it under. Use small letters, numbers and dashes, with no spaces.
+
+   ```jsonc
+   "id": "beach-house",
+   "name": "Beach house",
+   ```
+
+4. **Change how it looks.** Find each line on the left and change it to the one on the right.
+
+   | Find | Change it to | What it does |
+   | --- | --- | --- |
+   | `"accent": "#FF60CDFF"` | `"accent": "#FFFFC46B"` | Makes the slider and highlights sandy yellow |
+   | `"cardCornerRadius": 12` | `"cardCornerRadius": 22` | Makes the tiles rounder |
+   | `"shape": "RoundedSquare"` | `"shape": "Diamond"` | Turns the light icons into diamonds |
+   | `"position": "Left"` | `"position": "Right"` | Moves the room panel to the other side |
+
+5. **Give it a background.** Find `"kind": "WeatherMesh"` and the `"followsWeather"` line under it. Replace both with this.
+
+   ```jsonc
+   "kind": "LinearGradient",
+   "followsWeather": false,
+   "angle": 160,
+   "stops": [
+     { "colour": "#FF2F7F93", "offset": 0 },
+     { "colour": "#FF123A4B", "offset": 1 },
+   ],
+   ```
+
+6. **Save the file.**
+
+</Steps>
+
+<figure class="pair">
+  <HomeDrawing label="A drawing of Home before the changes" />
+  <HomeDrawing
+    label="A drawing of Home with the beach house theme"
+    accent="#FFC46B"
+    sky={["#2F7F93", "#123A4B"]}
+    radius={15}
+    shape="diamond"
+    sidebar="right"
+    glow
+  />
+  <figcaption>Before and after. These are drawings, so the real thing will look better.</figcaption>
+</figure>
+
+## See it in Lumen
+
+This opens your theme in a window with a pretend home. Your real lights aren't touched. Right-click the Start button, choose **Terminal** (**Windows PowerShell** on Windows 10) and paste it. If your theme isn't in Downloads, change that part.
+
+```powershell
+& "$HOME\Lumen\Lumen.exe" --sample --window --theme "$HOME\Downloads\my-first-theme"
+```
+
+Changed something? Save, close that window and run it again.
+
+## Put it on your wall
+
+<Steps>
+
+1. **Select everything inside your theme folder.** Open the folder, click **theme.json**, then press **Ctrl + A**.
+2. **Zip it.** Right-click, choose **Compress to** and then **ZIP file**. On Windows 10 it's **Send to** and then **Compressed (zipped) folder**.
+3. **Rename the zip** so it ends in `.lumenskin` instead of `.zip`, and say **Yes** when Windows asks. If you can't see `.zip`, turn on **View > Show > File name extensions**. On Windows 10, open the **View** tab and tick **File name extensions**.
+4. **Import it.** In Lumen, open **System > Lumen settings > Theme**, press **Import theme** and choose the file. Lumen starts using it right away.
+
+</Steps>
+
+To change it later, edit the folder, zip it again and import it again. With the same `id`, the new one replaces the old one.
+
+**Default** is always in the list, so you can get back to Lumen's own look with one tap.
+
+## Change it through the day
+
+Add a `times` part at the end of the file, before the last `}`. Only write what changes.
+
+```jsonc
+"times": {
+  "night": {
+    "colours": {
+      "accent": "#FF8FA8FF",
+    },
+  },
+},
+```
+
+The times are `dawn`, `day`, `sunset` and `night`.
+
+## Use your own photo
+
+<Steps>
+
+1. Make a folder called **images** inside your theme folder and put your photo in it. Use a `.jpg`, `.png` or `.webp`.
+2. Replace the whole `"background"` part with this.
+
+   ```jsonc
+   "background": {
+     "kind": "Image",
+     "image": "images/beach.jpg",
+     "scrimColour": "#66000000",
+     "followsWeather": false,
+   },
+   ```
+
+</Steps>
+
+`scrimColour` is a dark wash over the photo, so white words stay easy to read.
+
+<Aside title="No AI-generated images">Lumen doesn't use them anywhere. Use your own photos or drawings, and only share pictures and fonts you're allowed to share.</Aside>
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| Could not read theme.json | A quote, comma or bracket is missing. Look at the last line you changed |
+| Theme id must be 1 to 48 lowercase letters... | Take spaces, dots and capitals out of `id` |
+| Could not find theme.json inside this theme package | Zip what's inside the folder, so **theme.json** is at the top |
+| File '...' is not allowed in a theme package | Take that file out. [Only a few kinds are allowed](../theme-limits/#what-can-go-in-the-file) |
+| One colour didn't change | Check for the `#`, and that see-through comes first: `#80FF0000` |
+| It looks like Default in the preview window | Lumen couldn't read the theme. Open **Lumen settings > Theme** in that window to see why |
+
+When your theme loads but one line is wrong, tap it in the **Theme** list. Lumen names the first line it couldn't use.
+
+## Next
+
+- [Copy and paste a recipe](../theme-recipes/) for photos, light cards, moving backgrounds and more
+- [See what a theme can and can't change](../theme-limits/)
+- [Look up any setting](../theme-reference/)

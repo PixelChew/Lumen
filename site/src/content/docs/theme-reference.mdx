@@ -1,0 +1,314 @@
+---
+title: Every theme setting
+description: Look up any line of theme.json, what it starts as and what it can be.
+---
+
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import prompt from "../../prompts/theme-reference.txt?raw";
+
+<AgentPrompt does="check your theme" prompt={prompt} />
+
+You only write the lines you want to change. Everything else keeps its value from the table.
+
+## How to write values
+
+- **Colours** start with `#`. Use `#RRGGBB`, or `#AARRGGBB` for see-through colours. The see-through part comes first, which is the other way round from websites. `FF` is solid and `00` is clear, so `#80000000` is half see-through black.
+- **Choices** go in quotes, such as `"RoundedSquare"`. Capitals, spaces and dashes don't matter.
+- **Numbers** outside their range are moved to the nearest one allowed.
+- **Notes to yourself** can go after `//`. A comma after the last line is fine.
+- **Mistakes** only affect the line they're on. Pick your theme in **System > Lumen settings > Theme** and Lumen names the first one it found.
+
+These tables were checked against Lumen 1.1.2.
+
+<div class="settings">
+
+## The top of the file
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `schemaVersion` | Which kind of theme file this is | `1` | `1` |
+| `id` | Unique short ID and folder name | You choose | 1 to 48 lowercase letters, digits, `-`, or `_`. Must start with a letter or digit. `default` is taken |
+| `name` | Friendly name shown in Settings | `id` | Up to 80 characters |
+| `author` | Who made the theme | Empty | Up to 80 characters |
+| `version` | Your theme version label | `"1.0.0"` | Up to 32 characters |
+| `description` | Short summary shown under the theme name | Empty | Up to 300 characters |
+| `base` | Built-in theme your changes build on top of | `"default"` | `"default"` |
+| `mode` | Overall light or dark tone | `"Dark"` | `"Dark"`, `"Light"` |
+| `preview` | Optional preview image shown in Settings | Nothing | A picture in your theme folder |
+
+The rest goes in sections: `colours`, `typography`, `shapes`, `lightIndicator`, `layout`, `background`, `weatherCard`, and `times`.
+
+## `colours`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `accent` | Main highlight colour, such as the brightness slider | `"#FF60CDFF"` | A colour |
+| `windowBackground` | Base window colour behind backgrounds | `"#FF3F3A52"` | A colour |
+| `card` | Tile card fill when a light or card is on | `"#17000000"` | A colour |
+| `cardOff` | Tile card fill when a light is off | `"#48000000"` | A colour |
+| `cardProblem` | Tile card fill when a light has a problem | `"#7C000000"` | A colour |
+| `row` | Background fill for list rows. Rows count as cards, so give them a light colour when `cardMode` is `"Light"` | `"#0DFFFFFF"` | A colour |
+| `cardStroke` | Border colour around cards | `"#12FFFFFF"` | A colour |
+| `cardStrokeThickness` | Card border width in pixels | `1` | `0` to `6` |
+| `textPrimary` | Main readable text colour | `"#FFFFFFFF"` | A colour |
+| `textQuiet` | Secondary labels and helper text | `"#CCFFFFFF"` | A colour |
+| `warning` | Colour used for warning states | `"#FFF4CB5B"` | A colour |
+| `danger` | Colour used for errors and destructive actions | `"#FFFF7B7B"` | A colour |
+| `positive` | Colour used for healthy and ready states | `"#FF6CCB5F"` | A colour |
+| `editOutline` | Outline shown when editing or reordering tiles | `"#80FFFFFF"` | A colour |
+| `panelBackground` | Surface colour for side panels and overlays | `"#FF2A2A34"` | A colour |
+| `panelStroke` | Border colour for panels | `"#40FFFFFF"` | A colour |
+| `panelDivider` | Thin divider lines inside panels | `"#26FFFFFF"` | A colour |
+| `chipBackground` | Fill behind small status chips and badges | `"#FF21243C"` | A colour |
+| `subtleFill` | Gentle fill for secondary surfaces | `"#1AFFFFFF"` | A colour |
+| `buttonFill` | Resting fill for standard buttons | `"#1FFFFFFF"` | A colour |
+| `sliderTrack` | Unfilled brightness slider track | `"#38FFFFFF"` | A colour |
+| `sliderTrackDisabled` | Slider track when disabled or offline | `"#18FFFFFF"` | A colour |
+| `dimOverlay` | Dimmer layer behind open dialogs and panels | `"#73000000"` | A colour |
+| `skeleton` | Loading placeholder shimmer base | `"#33FFFFFF"` | A colour |
+| `sidebarMaterial` | Surface style for the room sidebar | `"Acrylic"` | `"Acrylic"`, `"Solid"`, `"Transparent"`, `"Gradient"` |
+| `sidebarTint` | Base colour or tint for the sidebar | `"#FF000000"` | A colour |
+| `sidebarTintOpacity` | Strength of the sidebar tint | `0.1` | `0` to `1` |
+| `sidebarLuminosityOpacity` | Acrylic brightness blend for the sidebar | `0` | `0` to `1` |
+| `sidebarFallback` | Solid fallback when acrylic is unavailable | `"#FF80505A"` | A colour |
+| `sidebarGradientEnd` | End colour when `sidebarMaterial` is `"Gradient"` | Nothing | A colour |
+| `cardMaterial` | Surface style for cards | `"Solid"` | `"Solid"`, `"Acrylic"` |
+| `cardMode` | Tone of tiles, cards and the sidebar. `"Light"` gives them dark text while a dark page keeps white titles | Nothing (same as `mode`) | `"Dark"`, `"Light"` |
+| `cardText` | Main text on tiles, cards and the sidebar | Nothing | A colour |
+| `cardTextQuiet` | Secondary text on tiles, cards and the sidebar | Nothing | A colour |
+| `accentText` | Text and icons on top of the accent colour | Nothing | A colour |
+| `toolButton` | Fill of the Select and pencil buttons | Nothing | A colour |
+| `toolButtonText` | Text and icons on the Select and pencil buttons | Nothing | A colour |
+| `roomButtonOn` | Fill of the Room button when the room is on | Nothing | A colour |
+| `roomButtonOnText` | Text and icon on the Room button when the room is on | Nothing | A colour |
+| `roomButtonOff` | Fill of the Room button when the room is off | Nothing | A colour |
+| `roomButtonOffText` | Text and icon on the Room button when the room is off | Nothing | A colour |
+
+## `typography`
+
+For `displayFont`, `bodyFont`, and `monoFont`, you can use a Windows font name (up to 100 characters) or a bundled font path like `"assets/fonts/MyFont.ttf#My Font"`. Leaving `bodyFont` or `monoFont` empty (`""`) keeps the system default.
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `displayFont` | Font used for headings and big numbers | `"Segoe UI Variable Display"` | A Windows font name, or a font in your theme folder |
+| `bodyFont` | Font used for everyday labels and text | Empty | A Windows font name, or a font in your theme folder |
+| `monoFont` | Not used yet | Empty | A Windows font name, or a font in your theme folder |
+| `titleScale` | Size multiplier for headings | `1` | `0.8` to `1.15` |
+| `bodyScale` | Size multiplier for body text | `1` | `0.9` to `1.1` |
+| `titleWeight` | Thickness of heading text | `"SemiBold"` | `"Light"`, `"Normal"`, `"Medium"`, `"SemiBold"`, `"Bold"` |
+| `letterSpacing` | Extra space between letters | `0` | `-2` to `10` |
+| `displayFontOnHeadings` | Also uses `displayFont` for smaller headings such as light names | `false` | `true` or `false` |
+
+## `shapes`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `cardCornerRadius` | Corner roundness for cards | `8` | `0` to `24` |
+| `rowCornerRadius` | Corner roundness for rows | `4` | `0` to `16` |
+| `controlCornerRadius` | Corner roundness for buttons and inputs | `8` | `0` to `16` |
+| `pillCornerRadius` | Corner roundness for chips and pill controls | `16` | `0` to `24` |
+| `smallCornerRadius` | Corner roundness for small badges and accents | `6` | `0` to `12` |
+| `sliderTrackThickness` | Height or thickness of the brightness slider track | `24` | `8` to `48` |
+| `sliderThumbSize` | Size of the brightness slider handle | `40` | `20` to `64` |
+| `sliderCornerRadius` | Corner roundness of the brightness slider track | `12` | `0` to `32` |
+| `sliderHandleArtwork` | Your own drawing on a round slider handle. `[]` clears inherited artwork | Nothing | Up to 8 [artwork layers](#artwork-layers) |
+| `sliderHandleFill` | Fill of the slider handle | Nothing (the accent colour) | A colour |
+| `sliderHandleBorder` | Border colour of the slider handle | Nothing | A colour |
+| `sliderHandleBorderThickness` | Border width of the slider handle | `0` | `0` to `6` |
+
+## `lightIndicator`
+
+Styles the frame and icon around each light's real colour. The colour of a lit bulb always stays real.
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `shape` | Outer shape behind each light icon | `"Circle"` | `"Circle"`, `"RoundedSquare"`, `"Square"`, `"Squircle"`, `"Diamond"`, `"Pill"`, `"Custom"` |
+| `cornerRadius` | Corner radius for shapes with rounded corners | Nothing | `0` to `32` (or `null` for shape default) |
+| `customPath` | The outline to use when `shape` is `"Custom"`. Unsupported commands fall back to a circle | Nothing | [Path data](#artwork-layers) |
+| `glyph` | Icon shown on the light, from the Windows icon font | `"\uEA80"` | 1 to 4 characters |
+| `glyphPath` | Your own shape in place of the icon. Unsupported commands fall back to the glyph | Nothing | [Path data](#artwork-layers) |
+| `glyphScale` | Size multiplier for the icon inside the frame | `1` | `0.5` to `1.6` |
+| `offFill` | Frame background when the light is off | `"#2EFFFFFF"` | A colour |
+| `offGlyph` | Icon colour when the light is off | `"#80FFFFFF"` | A colour |
+| `glowStrength` | Soft halo glow around lit bulbs using the bulb's own colour | `0` | `0` to `1` |
+| `borderThickness` | Outline width around the indicator shape | `0` | `0` to `6` |
+| `borderColour` | Fixed border colour when `borderUsesLightColour` is `false` | Nothing | A colour |
+| `borderUsesLightColour` | Uses the bulb's own colour for the border when lit | `false` | `true` or `false` |
+| `artwork` | Your own drawing over the shape, in place of the icon. Uses `offGlyph` when the light is off. `[]` clears inherited artwork | Nothing | Up to 8 [artwork layers](#artwork-layers) |
+
+## Artwork layers
+
+Used by `lightIndicator.artwork` and `shapes.sliderHandleArtwork`. Each layer is one drawing in a 100 x 100 space with 0, 0 at the top left. Lumen scales it to fit and never stretches it. Layers are drawn in order, so the last one is on top.
+
+Path data is the `d="..."` text from an SVG file. Lumen reads the commands `M`, `L`, `H`, `V`, `C`, `Q` and `Z`, with capital or small letters, and numbers. Arcs (`A`) and shortcuts (`S` and `T`) are not read, so convert those to curves in your drawing app first.
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `path` | The shape to draw | You choose | Path data, up to 2048 characters |
+| `fill` | Fills the inside of the path | Nothing | A colour |
+| `stroke` | Draws a line along the path | Nothing | A colour |
+| `strokeThickness` | Line width in the 100 x 100 space | `0` | `0` to `20` |
+| `opacity` | How solid the layer is | `1` | `0` to `1` |
+
+A layer needs a valid `path` and a `fill` or `stroke`. Lumen skips a layer without them and shows a warning. A `stroke` also needs a `strokeThickness` above 0 to show.
+
+## `layout.sidebar`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `position` | Where the room sidebar sits. `Hidden` leaves a Room button | `"Left"` | `"Left"`, `"Right"`, `"Top"`, `"Bottom"`, `"Hidden"` |
+| `width` | Sidebar width when placed on the left or right | `280` | `240` to `320` |
+| `barHeight` | Sidebar height when placed on the top or bottom | `112` | `88` to `128` |
+| `margin` | Outer spacing around the sidebar | `32` | `0` to `64` |
+| `scope` | Which screens show the sidebar | `"AllExceptSystem"` | `"AllExceptSystem"`, `"HomeAndLightsOnly"`, `"Always"` |
+
+## `layout.statusStrip`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `position` | Where the status bar sits. `Hidden` leaves a corner System button | `"Top"` | `"Top"`, `"Bottom"`, `"Hidden"` |
+| `height` | Height of the status bar | `48` | `32` to `72` |
+| `showBrand` | Shows or hides the Lumen brand mark | `true` | `true` or `false` |
+
+## `layout.navigation`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `mode` | How you move between screens | `"FlipHorizontal"` | `"FlipHorizontal"`, `"TabBarTop"`, `"TabBarBottom"`, `"DockBottom"`, `"DockLeft"` |
+| `pagerPosition` | Where the page indicator dots appear | `"TopRight"` | `"TopRight"`, `"TopCenter"`, `"BottomCenter"`, `"Hidden"` |
+| `showPagerArrows` | Shows or hides left and right pager arrows | `true` | `true` or `false` |
+
+## `layout.home`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `headerVisible` | Shows or hides the Home greeting header | `true` | `true` or `false` |
+| `greetingAlignment` | Horizontal alignment of the Home greeting | `"Left"` | `"Left"`, `"Center"`, `"Right"` |
+| `contentPadding` | Padding around the edges of the Home screen | `32` | `0` to `64` |
+
+## `layout.music`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `allowAlbumGlow` | Turns the soft colour glow behind album art on or off | `true` | `true` or `false` |
+| `showPanel` | Puts a card behind the Music controls | `false` | `true` or `false` |
+
+## `layout.motion`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `pageTransition` | Animation when moving between pages | `"Slide"` | `"Slide"`, `"Fade"`, `"None"` |
+| `speed` | Speed multiplier for motion (`0` disables motion) | `1` | `0` to `1.5` |
+| `enablePanelSlides` | Slides panels in and out when opened or closed | `true` | `true` or `false` |
+
+## `background`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `kind` | Background style | `"WeatherMesh"` | `"WeatherMesh"`, `"Solid"`, `"LinearGradient"`, `"RadialGradient"`, `"Mesh"`, `"Image"`, `"AnimatedOrbs"`, `"AnimatedGradient"`, `"AnimatedAurora"`, `"AnimatedParticles"` |
+| `colour` | Base colour behind gradients, orbs, particles, or solid mode | `"#FF3F3A52"` | A colour |
+| `angle` | Angle in degrees for `LinearGradient` | `135` | `0` to `360` |
+| `centerX` | Horizontal center for `RadialGradient` | `0.5` | `0` to `1` |
+| `centerY` | Vertical center for `RadialGradient` | `0.5` | `0` to `1` |
+| `stops` | Colour stops for `LinearGradient` and `RadialGradient` | `[]` | Up to 8 items (see table below) |
+| `meshPools` | Custom colour pools for `Mesh` | `[]` | Exactly 7 colours |
+| `weatherPalettes` | Your own sky colours for each kind of weather | `{}` | [Named lists of 7 colours](#your-own-skies) |
+| `image` | Static wallpaper for `Image` mode | Nothing | A picture in your theme folder |
+| `timeImages` | Swaps wallpapers automatically through the day | `{}` | Keys: `"dawn"`, `"day"`, `"sunset"`, `"night"`. Values: a picture in your theme folder |
+| `imageStretch` | How wallpaper images scale to fill the screen | `"UniformToFill"` | `"UniformToFill"`, `"Fill"`, `"Uniform"` |
+| `orbs` | Moving glow shapes for `AnimatedOrbs` | `[]` | Up to 5 items (see table below) |
+| `keyframes` | Colour sets cycled by `AnimatedGradient` and `AnimatedAurora` | `[]` | Up to 8 frames, each with 2 to 6 colours |
+| `cycleSeconds` | Duration of one full colour animation loop | `24` | `4` to `120` |
+| `particleCount` | Number of gentle drifting particles for `AnimatedParticles` | `12` | `4` to `24` |
+| `particleColour` | Colour of particles in `AnimatedParticles` | `"#33FFFFFF"` | A colour |
+| `scrimColour` | Tinted wash drawn over a photo so text stays easy to read | Nothing | A colour |
+| `followsWeather` | Lets weather and time of day drive the background palette | `true` | `true` or `false` |
+
+Each item in `background.stops`:
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `colour` | Colour at this stop | You choose | A colour |
+| `offset` | Position along the gradient | Evenly spaced from `0` to `1` | `0` to `1` |
+
+Each item in `background.orbs`:
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `colour` | Orb colour | You choose | A colour |
+| `size` | Orb width in pixels | `800` | `50` to `2000` |
+| `x` | Starting horizontal position (`0` left, `1` right) | `0.5` | Any number |
+| `y` | Starting vertical position (`0` top, `1` bottom) | `0.5` | Any number |
+| `moveX` | Horizontal drift distance in pixels | `160` | Any number |
+| `moveY` | Vertical drift distance in pixels | `120` | Any number |
+| `seconds` | Time for one drift cycle | `32` | `4` to `120` |
+| `opacity` | Orb transparency (`0` hidden, `1` solid) | `0.5` | `0` to `1` |
+
+## Your own skies
+
+`weatherPalettes` gives a kind of weather its own 7 colours. It works with the `WeatherMesh` background while `followsWeather` is on.
+
+Lumen looks for a name in this order and uses the first one it finds:
+
+1. **Time and weather**, such as `Night-Rain`
+2. **Weather and time**, such as `Rain-Night`
+3. **Weather**, such as `Rain`
+4. **Time**, such as `Night`
+5. **`default`**
+
+Times are `Dawn`, `Day`, `Sunset` and `Night`. Weather is `Clear`, `PartlyCloudy`, `Cloudy`, `Fog`, `Rain`, `Storm` and `Snow`. Anything without a name keeps Lumen's own sky.
+
+The 7 colours go in this order: top left, top right, upper middle, left, bottom left, bottom right, middle right. The same order is used by `meshPools`.
+
+```jsonc
+"background": {
+  "kind": "WeatherMesh",
+  "weatherPalettes": {
+    "Rain": ["#1C2638", "#34547A", "#26384E", "#40385C", "#4C6A8C", "#08586A", "#2C4660"],
+    "Night": ["#0B1026", "#10204C", "#1A1440", "#251A40", "#1B2A66", "#063040", "#101C40"],
+  },
+}
+```
+
+## `weatherCard`
+
+| Setting | What it does | Starts as | Can be |
+| --- | --- | --- | --- |
+| `style` | Full illustrated weather scene, a calmer tinted card, or your own card | `"Scene"` | `"Scene"`, `"TintedCard"`, `"Custom"` |
+| `fill` | Background of the card | Nothing | A colour |
+| `border` | Outer border | Nothing | A colour |
+| `borderThickness` | Width of the outer border | `1` | `0` to `8` |
+| `innerLine` | A thin second line inside the border | Nothing | A colour |
+| `innerLineInset` | Gap between the border and the inner line | `5` | `0` to `16` |
+| `divider` | Line between the current weather and the forecast | Nothing | A colour |
+| `text` | Main text and the current temperature | Nothing | A colour |
+| `quietText` | Smaller text such as the hours | Nothing | A colour |
+| `icon` | Weather icons | Nothing | A colour |
+| `sunIcon` | The sun in weather icons | Nothing | A colour |
+| `valueBox` | Box behind each forecast temperature | Nothing | A colour |
+| `valueBoxRadius` | Corner roundness of those boxes | `4` | `0` to `16` |
+| `valueText` | Forecast temperatures | Nothing | A colour |
+
+Everything after `style` only applies to `"Custom"`. Each one works alone. Leave one out and that part stays off or keeps its normal colour.
+
+## `times`
+
+Changes any part of the theme for a time of day.
+
+| Setting | What it does |
+| --- | --- |
+| `dawn` | Changes around sunrise |
+| `day` | Changes through the day |
+| `sunset` | Changes around sunset |
+| `night` | Changes through the night |
+
+Each one can hold any of `mode`, `colours`, `typography`, `shapes`, `lightIndicator`, `layout`, `background`, and `weatherCard`, with the same keys as the main sections.
+
+- Anything you leave out keeps its main value.
+- Each time builds on the main values, not on the time before it. To use one look at sunset and night, write it in both.
+- Use `[]` to remove artwork for one time of day.
+- A time you leave out uses the main theme.
+
+Night starts and ends with the real sunset and sunrise where you are. Dawn runs until 9 am. Sunset runs from 6 pm until dark, and earlier when the sun sets earlier under a clear sky. Without weather, dawn is 6 to 9 am, sunset is 5 to 8 pm and night is 8 pm to 6 am.
+
+</div>

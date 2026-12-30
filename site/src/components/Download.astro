@@ -1,0 +1,64 @@
+---
+// A download, with its real size read from the file when the site is built.
+import { statSync } from "node:fs";
+import Icon from "../icons/arrow_download_24_regular.svg";
+interface Props {
+  file: string;
+  title: string;
+}
+const { file, title } = Astro.props;
+const size = Math.max(1, Math.round(statSync(`public/downloads/${file}`).size / 1024));
+const href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/downloads/${file}`;
+---
+
+<div class="not-content">
+<a class="download" href={href} download>
+  <Icon width={24} height={24} aria-hidden="true" />
+  <span class="words"><span class="title">{title}</span><span class="text"><slot /></span></span>
+  <span class="file">{file}<br />{size} KB</span>
+</a>
+</div>
+
+<style>
+  .download {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.09);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
+    text-decoration: none;
+  }
+  .download:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .download > :global(svg) {
+    flex: none;
+    color: #60cdff;
+  }
+  .words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.4;
+  }
+  .title {
+    font-weight: 600;
+  }
+  .text,
+  .file {
+    color: rgb(255 255 255 / 0.8);
+    font-size: 0.9rem;
+  }
+  .file {
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 36rem) {
+    .file {
+      display: none;
+    }
+  }
+</style>

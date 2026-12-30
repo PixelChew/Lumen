@@ -1,0 +1,82 @@
+---
+// Links that look like the light tiles on Lumen's Home screen.
+import Bulb from "../icons/lightbulb_24_regular.svg";
+import Color from "../icons/color_24_regular.svg";
+import Code from "../icons/code_24_regular.svg";
+import Download from "../icons/arrow_download_24_regular.svg";
+import Plug from "../icons/plug_connected_24_regular.svg";
+import Wrench from "../icons/wrench_24_regular.svg";
+const icons = { Bulb, Color, Code, Download, Plug, Wrench };
+interface Props {
+  tiles: { title: string; text: string; href: string; icon: keyof typeof icons; light: string; dark?: boolean }[];
+}
+---
+
+<ul class="tiles not-content">
+  {
+    Astro.props.tiles.map(({ title, text, href, icon, light, dark }) => {
+      const Icon = icons[icon];
+      return (
+        <li>
+          <a href={href}>
+            <span class="disc" style={`background:${light};color:${dark ? "#fff" : "#000"}`}>
+              <Icon width={28} height={28} aria-hidden="true" />
+            </span>
+            <span class="name">{title}</span>
+            <span class="text">{text}</span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+    gap: 1rem;
+    margin-inline: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 12.5rem;
+    padding: 1rem;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 8px;
+    background: rgb(0 0 0 / 0.26);
+    color: #fff;
+    text-decoration: none;
+    transition: background 0.12s;
+  }
+  a:hover {
+    background: rgb(0 0 0 / 0.16);
+  }
+  .disc {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    margin-bottom: auto;
+    border-radius: 50%;
+  }
+  .disc :global(svg) {
+    width: 28px;
+    height: 28px;
+  }
+  .name {
+    margin-top: 1.5rem;
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .text {
+    margin-top: 0.2rem;
+    color: rgb(255 255 255 / 0.88);
+    line-height: 1.4;
+  }
+</style>

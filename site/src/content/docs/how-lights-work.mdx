@@ -1,0 +1,72 @@
+---
+title: How lights work
+description: What happens between your finger and the bulb.
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import TouchPath from "../../components/TouchPath.astro";
+import prompt from "../../prompts/how-lights-work.txt?raw";
+
+<AgentPrompt does="explain this using the code" prompt={prompt} />
+
+## A few words first
+
+| Word | What it means in Lumen |
+| --- | --- |
+| **Bulb** | One real smart bulb. It has an ID that never changes |
+| **Light** | One tile. It's a single bulb, or a group of them |
+| **State** | How a bulb is set: on or off, brightness from 1 to 100, and a colour or a white |
+| **Change** | What you asked for. Anything you didn't touch is left empty, so it stays as it is |
+| **Brand** | The part of Lumen that knows how to talk to one maker's bulbs. Today that's Meross |
+
+## The trip a touch makes
+
+<TouchPath />
+
+1. **You drag the brightness.** It moves in steps of 10%, and only a new step counts.
+2. **The tile changes straight away.** Lumen doesn't wait for the bulb, so it never feels slow.
+3. **The controller sends it.** Every bulb has its own line, so a slow bulb never holds up the others. If you're still dragging, it skips to your newest choice and drops the ones in between.
+4. **The brand translates.** The same change could be a web request for one maker and a message for another. The rest of Lumen never knows which.
+5. **The bulb answers.** Lumen then shows what the bulb says it did, even if that isn't what you asked for.
+
+A group works the same way. Lumen sends the change to every bulb in it at the same time.
+
+## When something else changes the light
+
+Someone uses the Meross app, or the wall switch. The brand notices and tells Lumen, and the tile updates by itself.
+
+If a light was following **Daylight** and you pick a colour in another app, Lumen takes that as your choice and stops changing that light.
+
+## When a bulb doesn't answer
+
+- That tile says **Could not connect**. The other lights carry on.
+- Lumen still tries when you touch it.
+- The tile comes back as soon as the bulb is heard from again.
+
+If a whole brand can't be reached when Lumen opens, Lumen starts without lights so music and weather still work. It tries again every 30 minutes, or as soon as the connection comes back.
+
+## How the Meross part works
+
+1. Lumen signs in on Meross's website and gets a token. [Here's what's saved](../set-up-lights/#what-happens-when-you-sign-in).
+2. It asks for your list of devices and keeps the lights.
+3. It opens one connection to Meross and leaves it open. This uses **MQTT**, a kind of group chat for devices. Lumen posts "turn on" to a bulb's channel, and the bulb posts back what it did.
+4. If the connection drops, Lumen tries again after a second, then waits longer each time, up to 5 minutes.
+5. A bulb gets 5 seconds to answer before Lumen calls it unreachable.
+
+<Aside title="Why it all goes through the internet">
+  Going through Meross means the bulbs and the panel can be on different Wi-Fi networks. The cost is that nothing works without internet. A new brand can talk straight to its bulbs if they're on the same Wi-Fi.
+</Aside>
+
+## Where it is in the code
+
+| File | What's in it |
+| --- | --- |
+| `src/Lumen.Core/Lights.cs` | The words above, and the list of things every brand has to do |
+| `src/Lumen.Presentation/Lights/LightsController.cs` | What each tile shows, and one line of sending for each bulb |
+| `src/Lumen.Meross/LatestValueSender.cs` | Keeps only the newest choice while you drag |
+| `src/Lumen.Meross/` | Everything that is only about Meross |
+| `src/Lumen.Presentation/Sample/SampleHome.cs` | The pretend lights |
+| `src/Lumen.App/App.xaml.cs` | The one place that says which brand to use |
+
+Ready to add yours? [Add a light brand](../add-a-light-brand/).

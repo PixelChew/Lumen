@@ -1,0 +1,137 @@
+---
+// The collapsible box on every page. The words live in src/prompts, one text file per page.
+import Bot from "../icons/bot_24_regular.svg";
+import Chevron from "../icons/chevron_down_20_regular.svg";
+import Copy from "../icons/copy_20_regular.svg";
+import { codeUrl } from "../../lumen.settings.mjs";
+
+interface Props {
+  prompt: string;
+  /** What the agent will do, finishing "Have an AI agent ..." */
+  does: string;
+}
+const { prompt, does } = Astro.props;
+const page = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : null;
+const text = prompt
+  .trim()
+  .replaceAll("{{code}}", `Lumen's code is at ${codeUrl}`)
+  .replace(/^.*\{\{page\}\}.*\n+/m, (line) => (page ? line.replace("{{page}}", page) : ""));
+---
+
+<details class="agent not-content">
+  <summary>
+    <Bot width={24} height={24} aria-hidden="true" />
+    <span class="words">
+      <span class="title">Have an AI agent {does}</span>
+      <span class="hint">Copy this into Claude Code, Codex or another agent that can use your computer</span>
+    </span>
+    <Chevron class="chevron" width={20} height={20} aria-hidden="true" />
+  </summary>
+  <div class="body">
+    <pre tabindex="0">{text}</pre>
+    <button type="button"><Copy width={20} height={20} aria-hidden="true" /><span>Copy prompt</span></button>
+  </div>
+</details>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>(".agent")) {
+    const button = box.querySelector("button")!;
+    const label = button.querySelector("span")!;
+    const pre = box.querySelector("pre")!;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent ?? "");
+        label.textContent = "Copied";
+      } catch {
+        getSelection()?.selectAllChildren(pre);
+        label.textContent = "Selected. Press Ctrl+C";
+      }
+      setTimeout(() => (label.textContent = "Copy prompt"), 2500);
+    });
+  }
+</script>
+
+<style>
+  .agent {
+    border: 1px solid rgb(255 255 255 / 0.09);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4.5rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+  summary > :global(svg) {
+    flex: none;
+  }
+  .words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.35;
+  }
+  .title {
+    font-weight: 600;
+    font-size: 1.05rem;
+  }
+  .hint {
+    color: rgb(255 255 255 / 0.8);
+    font-size: 0.9rem;
+  }
+  .agent :global(.chevron) {
+    transition: transform 0.18s ease-out;
+  }
+  .agent[open] :global(.chevron) {
+    transform: rotate(180deg);
+  }
+  .body {
+    padding: 1.25rem;
+    border-top: 1px solid rgb(255 255 255 / 0.09);
+  }
+  pre {
+    margin: 0;
+    max-height: 26rem;
+    overflow: auto;
+    padding: 1rem 1.15rem;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.42);
+    font: 0.875rem/1.6 var(--__sl-font-mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: 0.55rem 1.1rem;
+    border: 0;
+    border-radius: 4px;
+    background: #60cdff;
+    color: #000;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #7cd6ff;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .agent :global(.chevron) {
+      transition: none;
+    }
+  }
+</style>

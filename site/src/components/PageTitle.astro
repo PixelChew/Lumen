@@ -1,0 +1,24 @@
+---
+const { data } = Astro.locals.starlightRoute.entry;
+---
+
+<h1 id="_top" data-page-title>{data.title}</h1>
+{data.description && <p class="lead">{data.description}</p>}
+
+<style>
+  h1 {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+  }
+  .lead {
+    margin-top: 0.75rem;
+    max-width: 38rem;
+    color: rgb(255 255 255 / 0.86);
+    font-size: 1.2rem;
+    line-height: 1.45;
+  }
+</style>

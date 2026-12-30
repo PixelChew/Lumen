@@ -1,0 +1,133 @@
+---
+title: Install Lumen
+description: Download it, unzip it and open it. You don't need to know how to code.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import { codeUrl } from "../../../lumen.settings.mjs";
+import prompt from "../../prompts/install.txt?raw";
+
+<AgentPrompt does="install Lumen" prompt={prompt} />
+
+Lumen comes ready to run in one zip file.
+
+## What you need
+
+- A PC or tablet with **Windows 11**, or **Windows 10 version 2004 or later**. Windows 8 and 8.1 won't work, so upgrade to Windows 10 first
+- An **Intel or AMD** processor. Lumen isn't made for Windows on Arm
+- [Meross lights](../set-up-lights/), or [a try with pretend ones](#try-it-without-any-lights)
+
+To check yours, open **Settings > System > About**. Look at **System type** and **Version**.
+
+Lumen hasn't been tested on a Windows 10 device yet, so some things may look or work differently there.
+
+## Install it
+
+<Steps>
+
+1. **Download Lumen.** Open <a href={`${codeUrl}/releases/latest`}>the latest release</a>. Under **Assets**, choose the zip that starts with **Lumen**. The ones called **Source code** are for [building it yourself](#build-it-yourself).
+
+2. **Unzip it.** Right-click the file, choose **Extract All** and press **Extract**.
+
+3. **Move it somewhere it can stay.** Inside is a folder called **Lumen**. Move it into your user folder, the one with your name that also holds Documents and Downloads.
+
+4. **Open it.** Go into the **Lumen** folder and double-click **Lumen**.
+
+5. **If Windows says it protected your PC,** choose **More info** and then **Run anyway**. Windows shows this for apps it doesn't know yet. Only do it if your copy came from Lumen's own release page.
+
+</Steps>
+
+Lumen fills the screen and walks you through the rest. After that, it opens by itself each time you sign in to Windows.
+
+## Try it without any lights
+
+This opens Lumen in a window with a pretend home. It never reaches a real light, a speaker or the internet. Right-click the Start button, choose **Terminal** (**Windows PowerShell** on Windows 10) and paste it.
+
+```powershell
+& "$HOME\Lumen\Lumen.exe" --sample --window
+```
+
+## Keep it running on a wall
+
+Lumen always fills the screen, so there's nothing to turn on for that. These three things keep it there.
+
+- **Opening by itself.** **Start with Windows** turns on when you finish setup. Its switch is in **System > Lumen settings**. If you move the **Lumen** folder later, open Lumen from its new place and turn the switch on again.
+- **Signing in.** Lumen opens once someone has signed in to Windows. After a restart, a device with a PIN or password waits for that first.
+- **A screen that stays on.** Lumen can't stop Windows from turning the screen off. Open **Settings > System > Power & battery** (**Power & sleep** on Windows 10) and set the screen and sleep times to **Never**.
+
+To get back to Windows, choose **System > Exit Lumen**.
+
+## Update it
+
+Lumen updates itself. It downloads new versions from its release page and swaps them in between 2 and 5 AM, so leave the device on overnight. If a new version won't open, the old one comes back.
+
+**System > Lumen settings > Updates** shows how that's going. There's no switch to turn it off.
+
+You can also do it by hand.
+
+<Steps>
+
+1. Choose **System > Exit Lumen**.
+2. Download the latest release and unzip it, as above.
+3. Delete the old **Lumen** folder in your user folder and put the new one in its place.
+
+</Steps>
+
+Your lights and settings stay either way, because they're kept in a different folder.
+
+## Remove it
+
+<Steps>
+
+1. In Lumen, open **System > Lumen settings** and turn off **Start with Windows**.
+2. Choose **System > Exit Lumen**.
+3. Delete the **Lumen** folder in your user folder.
+4. To forget your lights and sign-in too, press **Windows + R**, enter `%LOCALAPPDATA%` and delete the **Lumen** folder there.
+
+</Steps>
+
+## Build it yourself
+
+You only need this to [change Lumen](../change-lumen/) or [add a light brand](../add-a-light-brand/). It takes a Windows 11 PC and a few gigabytes of free space. Microsoft doesn't list Windows 10 for the Build Tools in step 2, but the finished **Lumen** folder can be copied to another device.
+
+A copy you build is swapped for the newest release on its first night. To stop that, [keep your own version](../change-lumen/#keep-your-own-version).
+
+<Steps>
+
+1. **Get the .NET 10 SDK.** Open [Microsoft's download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Under **SDK**, choose **x64** in the Windows row, then open the file and follow it.
+
+2. **Get the Build Tools.** Open [Visual Studio downloads](https://visualstudio.microsoft.com/downloads/) and find **Build Tools for Visual Studio** under **Tools for Visual Studio**. When it asks what you want, tick **Desktop development with C++** and press **Install**. Leave everything else as it is.
+
+3. **Get Lumen's code.** On <a href={codeUrl}>Lumen's GitHub page</a>, press **Code**, then **Download ZIP**. Right-click the file, choose **Extract All** and press **Extract**.
+
+4. **Open the folder in Terminal.** Go into the folder you extracted until you can see one called **src**. Right-click an empty spot and choose **Open in Terminal**.
+
+5. **Make the app.** Paste this and press Enter. The first time takes a while, because it also downloads the parts Lumen is made from.
+
+   ```powershell
+   $env:Path += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+   dotnet publish src\Lumen.App\Lumen.App.csproj -c Release -r win-x64 -p:Platform=x64 -o "$HOME\Lumen"
+   ```
+
+   It worked if the end says **Build succeeded**. Yellow warnings are fine.
+
+6. **Open Lumen.** Open the **Lumen** folder inside your user folder and double-click **Lumen**.
+
+</Steps>
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| Smart App Control blocked it | There's no way past this for one app. Turning Smart App Control off in **Windows Security > App & browser control** also lets in other apps Windows doesn't know, so think about whether you want that |
+| Windows can't delete the folder, or a file is being used | Lumen is still open. Close it with **System > Exit Lumen** and try again |
+
+These only come up when you build it yourself.
+
+| What you see | What to do |
+| --- | --- |
+| `dotnet` is not recognized | Close Terminal and open it again. If it's still there, do step 1 again |
+| `NETSDK1045`, or it says the SDK does not support .NET 10 | An older SDK is installed. Do step 1 again |
+| `Platform linker not found`, or `vswhere.exe` is not recognized | Do step 2 again, and check that **Desktop development with C++** is ticked |
+| `MSB1009: Project file does not exist` | Terminal is in the wrong folder. Do step 4 again |

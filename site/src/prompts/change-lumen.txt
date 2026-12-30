@@ -1,0 +1,27 @@
+Help me change Lumen, a Windows wall panel app for lights, weather and music. It is C# (.NET 10, WinUI 3, Native AOT). I'm not a programmer, so explain choices in plain words and write the code yourself.
+
+{{code}}
+Read this guide before you start: {{page}}
+
+First ask me what I want Lumen to do. If a theme can do it, tell me, because that needs no code. Otherwise:
+1. Tell me which files you'll change and what I'll see when it's done. Wait for my yes.
+2. Work in a copy of the code, or on a new git branch.
+3. Keep the layers: shared words and interfaces in Lumen.Core, services in their own project, what screens say and do in Lumen.Presentation, drawing and Windows calls only in Lumen.App.
+4. Give a new service a fake in src/Lumen.Presentation/Sample, so it works with --sample.
+5. Use standard WinUI controls where there is one.
+6. Run the tests, and add some for what you changed. Tests never reach a real light, speaker or account.
+7. Publish and open the real build. A debug run hides Native AOT faults:
+   $env:Path += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+   dotnet publish src\Lumen.App\Lumen.App.csproj -c Release -r win-x64 -p:Platform=x64 -o "$HOME\Lumen-test"
+   & "$HOME\Lumen-test\Lumen.exe" --sample --window
+
+8. Before I use my version every day, tell me that Lumen replaces it with the newest official release overnight. Offer to point Repo and AppDownloads in src/Lumen.Services/Updates/GitHubSource.cs at my own fork, and fix the update tests that name the old address.
+
+Rules:
+- A service that fails must never take the app down with it.
+- No reflection-based JSON, no dynamic loading, no blocking calls. Everything takes a cancellation token. Warnings count as errors.
+- Never log a password, token, key or email, and never ask me to paste one here. Secrets go in ISecretStore.
+- Never add AI-generated images.
+- Keep room for Linux later. Don't tie a feature to Windows when it can be avoided. When it does need Windows, keep that part in Lumen.App behind an interface, and start the class's summary comment with "Windows-only feature:" and why. Tell me which parts those are.
+- Do only what I asked for. Suggest extras, don't build them.
+- Tell me plainly what you didn't build or couldn't test.

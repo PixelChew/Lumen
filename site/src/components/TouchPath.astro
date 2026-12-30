@@ -1,0 +1,76 @@
+---
+// The trip a touch makes, drawn as a row of light discs.
+const stops = [
+  ["You", "Touch the tile", "#FFA757"],
+  ["The tile", "Changes at once", "#FF8A2A"],
+  ["The controller", "Keeps only your newest choice", "#FFD6AE"],
+  ["The brand", "Puts it in words the bulb knows", "#12C9A8"],
+  ["The bulb", "Changes, then reports back", "#2B55FF"],
+];
+---
+
+<ol class="path not-content">
+  {stops.map(([name, text, light]) => <li style={`--light:${light}`}><span class="name">{name}</span><span class="text">{text}</span></li>)}
+</ol>
+
+<style>
+  .path {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.75rem;
+    margin-inline: 0;
+    padding: 1.5rem 0 0.5rem;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-top: 3.5rem;
+    line-height: 1.35;
+  }
+  li::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--light);
+  }
+  li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 1.2rem;
+    left: 3rem;
+    right: -0.25rem;
+    height: 2px;
+    background: rgb(255 255 255 / 0.3);
+  }
+  .name {
+    font-weight: 600;
+  }
+  .text {
+    color: rgb(255 255 255 / 0.82);
+    font-size: 0.92rem;
+  }
+  @media (max-width: 44rem) {
+    .path {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    li {
+      min-height: 4.5rem;
+      padding: 0 0 0 3.5rem;
+    }
+    li:not(:last-child)::after {
+      top: 2.9rem;
+      bottom: 0.4rem;
+      left: 1.2rem;
+      right: auto;
+      width: 2px;
+      height: auto;
+    }
+  }
+</style>

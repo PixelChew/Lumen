@@ -1,0 +1,18 @@
+Explain to me how lights work inside Lumen, a Windows wall panel app. I'm curious, not a programmer. Don't change any files.
+
+{{code}}
+Read this guide before you start: {{page}}
+
+Read these files, in this order:
+1. src/Lumen.Core/Lights.cs
+2. src/Lumen.Presentation/Lights/LightsController.cs
+3. src/Lumen.Meross/LatestValueSender.cs
+4. src/Lumen.Meross/MerossBulbService.cs and MerossHome.cs
+5. RealServices() in src/Lumen.App/App.xaml.cs
+
+Then tell me, in plain words and about 200 words:
+- what happens when I drag a brightness slider, step by step
+- what happens when a bulb is switched off at the wall
+- which files I'd touch to support another brand
+
+Name the file for each step so I can look. If the guide and the code disagree, trust the code and tell me. After that, ask what I want to know more about.

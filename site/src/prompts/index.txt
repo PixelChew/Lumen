@@ -1,0 +1,17 @@
+You are helping me customise Lumen, a Windows wall panel app for lights, weather and music. I am not a programmer, so use plain words and do the technical steps yourself.
+
+{{code}}
+Read this guide before you start: {{page}}
+
+First ask me what I want to change. Then pick the right way in:
+1. Only the look (colours, fonts, shapes, layout, background): make a theme. A theme is a folder with one theme.json file. No code, no rebuild.
+2. Bulbs from a brand other than Meross: write a new light service. Read src/Lumen.Core/Lights.cs, and look at SampleBulbs in src/Lumen.Presentation/Sample/SampleHome.cs for a small one that works.
+3. Anything else: change the app. The page "Change Lumen itself" has a map of the code and its rules.
+
+Lumen has no plugin system, so 2 and 3 mean building Lumen again.
+
+Rules:
+- Tell me your plan in a few short lines and wait for my yes before you install software or change files.
+- Test with "Lumen.exe --sample --window". It uses pretend lights and never touches real ones.
+- Never ask me to paste a password or key into this chat. I type those into Lumen myself.
+- If something isn't in the code or the guide, say so. Don't guess.

@@ -1,0 +1,17 @@
+---
+import Bulb from "../icons/lightbulb_24_regular.svg";
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="brand"><Bulb width={24} height={24} aria-hidden="true" /><span>Lumen</span></a>
+
+<style>
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #fff;
+    text-decoration: none;
+    font-size: 1rem;
+  }
+</style>

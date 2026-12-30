@@ -1,0 +1,12 @@
+---
+// The page is always dark, like Lumen. The background follows the visitor's clock, with the same hours as the app.
+---
+
+<script is:inline>
+  (() => {
+    const hour = new Date().getHours();
+    document.documentElement.dataset.theme = "dark";
+    document.documentElement.dataset.time =
+      hour < 6 || hour >= 20 ? "night" : hour < 9 ? "dawn" : hour >= 17 ? "sunset" : "day";
+  })();
+</script>

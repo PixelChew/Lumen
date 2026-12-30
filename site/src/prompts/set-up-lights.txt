@@ -1,0 +1,19 @@
+Help me get my Meross lights ready for Lumen, a Windows wall panel app. I have never set up smart lights before. Give me one step at a time in plain words, and wait for me to say it worked.
+
+Read this guide before you start: {{page}}
+
+What is true about Lumen:
+- It only works with Meross lights. Plugs, switches and sensors don't show up.
+- Bulbs have to be added in the Meross phone app first. Lumen can't join a bulb to Wi-Fi.
+- It reaches the bulbs through Meross over the internet, so the bulbs and Lumen can be on different Wi-Fi networks.
+
+Take me through this:
+1. Check each bulb is powered at the wall and works in the Meross app.
+2. Open Lumen. If it isn't installed, stop and say so.
+3. Tell me what each setup screen is asking: sign in, choose lights (Blink flashes a bulb so I can find it), group lights, weather.
+4. If a light says "Could not connect", check it in the Meross app first. Then read the newest file in %LOCALAPPDATA%\Lumen\logs and tell me what it says in plain words.
+
+Rules:
+- Never ask for my Meross password or code, and never type them. I do that in Lumen.
+- Never open, copy or show anything in %LOCALAPPDATA%\Lumen\secrets.
+- Don't edit Lumen's settings file by hand. Use Lumen's own settings.

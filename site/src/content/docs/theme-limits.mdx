@@ -1,0 +1,66 @@
+---
+title: What a theme can change
+description: A map of what's yours to change, what stays put, and why.
+---
+
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import HomeDrawing from "../../components/HomeDrawing.astro";
+import prompt from "../../prompts/theme-limits.txt?raw";
+
+<AgentPrompt does="check if your idea will work" prompt={prompt} />
+
+## What's possible
+
+<figure>
+  <HomeDrawing label="A drawing of Home with numbers on the parts a theme can change" pins />
+  <figcaption>A drawing of Home. The numbers match the table.</figcaption>
+</figure>
+
+| | Part | Settings to look up |
+| --- | --- | --- |
+| 1 | Big titles, or hiding the greeting | `typography`, `layout.home` |
+| 2 | Select and pencil buttons | `colours.toolButton` |
+| 3 | Room button | `colours.roomButtonOn`, `colours.roomButtonOff` |
+| 4 | Brightness slider and its handle | `shapes`, `colours.accent`, `colours.sliderTrack` |
+| 5 | Weather card | `weatherCard` |
+| 6 | Tiles, on and off | `colours.card`, `colours.cardOff`, `shapes.cardCornerRadius` |
+| 7 | The shape, glow and drawing on each light | `lightIndicator` |
+| 8 | The background | `background` |
+| 9 | The bar at the top | `layout.statusStrip` |
+
+You can also move the room panel to any side or hide it, change how you move between screens, turn motion down or off, put a card behind the Music controls, and change all of this [through the day](../theme-reference/#times).
+
+## What's not possible
+
+| A theme can't | Why |
+| --- | --- |
+| Change the colour a lit bulb shows | Lumen always shows what the light is really doing |
+| Move, resize or remove single buttons | They stay where your fingers expect them, and big enough to press |
+| Rearrange what's inside Home or Music | Moving tiles around by hand depends on it |
+| Swipe between screens up and down | Sliders and lists already use that |
+| Lock you out of settings | Hide the room panel or the top bar and a small button stays behind |
+| Recolour the clouds in the sky | They keep their own colours for now |
+| Add a new screen, light brand or service | That needs code. See [Change Lumen itself](../change-lumen/) |
+| Run code | A theme is only settings, pictures and fonts, so it's safe to try one from someone else |
+| Use AI-generated images | Lumen doesn't use them anywhere |
+
+## What can go in the file
+
+| | Limit |
+| --- | --- |
+| Kinds of file | `.json`, `.png`, `.jpg`, `.jpeg`, `.webp`, `.ttf`, `.otf`, `.svg` |
+| How many | 64 files |
+| Biggest file | 10 MB |
+| All together, unzipped | 25 MB |
+| **theme.json** | Exactly one, at the top or inside one folder |
+| Shortcuts | None. Copy the real file in |
+
+Pictures can be `.png`, `.jpg`, `.jpeg` or `.webp`. Fonts can be `.ttf` or `.otf`. An `.svg` is allowed in the file, but Lumen doesn't show it yet.
+
+A font often comes with a `.txt` licence. Lumen turns away any theme with a `.txt` in it, so put the licence beside the theme when you share it.
+
+## Where themes live
+
+An imported theme is a folder in `%LOCALAPPDATA%\Lumen\themes`, named after its `id`. You can drop a folder in there yourself, as long as its name matches.
+
+**Backup & restore** doesn't include imported themes yet, so keep a copy of your `.lumenskin` file.

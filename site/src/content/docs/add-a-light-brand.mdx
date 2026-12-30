@@ -1,0 +1,146 @@
+---
+title: Add a light brand
+description: Teach Lumen to talk to bulbs that aren't Meross. The hard part is already written.
+---
+
+import { Steps, Aside, Code } from "@astrojs/starlight/components";
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import Download from "../../components/Download.astro";
+import api from "../../../examples/Lumen.MyBrand/IMyBrandApi.cs?raw";
+import prompt from "../../prompts/add-a-light-brand.txt?raw";
+
+<AgentPrompt does="add your brand" prompt={prompt} />
+
+This one needs code, and an AI agent can write it. Lumen doesn't have plugins, so your brand becomes part of your own copy of Lumen.
+
+It helps to read [How lights work](../how-lights-work/) first. You'll also need to have [built Lumen once](../install/#build-it-yourself).
+
+## Check your bulbs can do it
+
+Look for your brand's page for developers. Your bulbs need to let another program do these things.
+
+- Turn on and off, and change brightness
+- Set a colour, and a warm or cool white
+- Say how they're set now
+
+These makers publish how their lights work.
+
+| Brand | How you reach the lights | Their guide |
+| --- | --- | --- |
+| Philips Hue | Through the Hue Bridge | [Hue developers](https://developers.meethue.com/) |
+| LIFX | Straight to the bulb, over Wi-Fi | [LIFX LAN](https://lan.developer.lifx.com/) |
+| Nanoleaf | Straight to the panel, over Wi-Fi | [Nanoleaf API](https://nanoleaf.atlassian.net/wiki/spaces/nlapid/overview) |
+| Shelly | Straight to the bulb, over Wi-Fi | [Shelly API](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/RGBCCT) |
+| WLED | Straight to the strip, over Wi-Fi | [WLED JSON API](https://kno.wled.ge/interfaces/json-api/) |
+
+Nobody has added these to Lumen yet. They're good ones to start with.
+
+## Start with pretend lights
+
+This folder is a whole brand, made up. **MyBrandBulbs.cs** does everything Lumen asks for and is finished. **PretendApi.cs** acts as two bulbs. You'll swap that one for your real bulbs later.
+
+<Download file="Lumen.MyBrand.zip" title="Light brand template">Four small files, ready to build</Download>
+
+<Steps>
+
+1. **Unzip it into Lumen's code.** Put the **Lumen.MyBrand** folder inside **src**, next to **Lumen.Meross**.
+
+2. **Tell the app it's there.** Open `src/Lumen.App/Lumen.App.csproj` and add this line under the one for Lumen.Meross.
+
+   ```xml
+   <ProjectReference Include="../Lumen.MyBrand/Lumen.MyBrand.csproj" />
+   ```
+
+3. **Swap Meross for your brand.** Open `src/Lumen.App/App.xaml.cs`. Lumen uses one brand at a time, and this file picks it. Change these five places.
+
+   ```diff lang="csharp"
+   - private MerossConnection? _meross;
+   + private Lumen.MyBrand.MyBrandBulbs? _myBrand;
+   ```
+
+   ```diff lang="csharp"
+   - _meross = new MerossConnection(secrets);
+   + _myBrand = new Lumen.MyBrand.MyBrandBulbs(new Lumen.MyBrand.PretendApi());
+   ```
+
+   ```diff lang="csharp"
+   - return new AppServices(_meross.Account, _meross.Bulbs,
+   + return new AppServices(_myBrand, _myBrand,
+   ```
+
+   ```diff lang="csharp"
+   - if (_meross is not null) await _meross.DisposeAsync();
+   + if (_myBrand is not null) await _myBrand.DisposeAsync();
+   ```
+
+   ```diff lang="csharp"
+   - new SettingsStore(folder), new DeviceStatusReader(), TimeProvider.System, _meross.CheckConnection,
+   + new SettingsStore(folder), new DeviceStatusReader(), TimeProvider.System, _myBrand.CheckConnection,
+   ```
+
+4. **Build it into its own folder,** so your everyday Lumen stays as it is.
+
+   ```powershell
+   $env:Path += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+   dotnet publish src\Lumen.App\Lumen.App.csproj -c Release -r win-x64 -p:Platform=x64 -o "$HOME\Lumen-test"
+   ```
+
+5. **Open it** with `& "$HOME\Lumen-test\Lumen.exe"`. Setup skips the sign-in and finds **Pretend light 1** and **Pretend light 2**. Turn them on, change their colour and put them in a group.
+
+</Steps>
+
+<Aside type="caution" title="It shares your real settings">
+  Both copies of Lumen keep their settings in `%LOCALAPPDATA%\Lumen`. If you already use Lumen on this PC, close it and make a copy of that folder first. Put it back when you're done. Finishing setup in the test copy also makes it the one that opens with Windows, so turn **Start with Windows** off there.
+
+  Don't leave the test copy open overnight. Between 2 and 5 AM it swaps itself for the newest release. When your brand is ready to use every day, [keep your own version](../change-lumen/#keep-your-own-version).
+</Aside>
+
+## Now make it real
+
+Your bulbs only have to do four things. This is the whole list.
+
+<Code code={api} lang="csharp" title="IMyBrandApi.cs" />
+
+Copy **PretendApi.cs**, give it your brand's name, and replace what's inside each one with a call to your bulbs. Then use your new name in place of `PretendApi` in **App.xaml.cs**.
+
+### Match the numbers
+
+Every maker counts differently. This is what Lumen sends and expects back.
+
+| In Lumen | Means | What makers often use |
+| --- | --- | --- |
+| `Brightness` | 1 to 100. Off is `IsOn: false`, never 0 | 0 to 255, so multiply by 2.55 |
+| `R`, `G`, `B` | Red, green and blue, 0 to 255 each | The same, or hue and saturation |
+| `Warmth` | 0 is the warmest your bulb can go, 100 is the coolest | Kelvin. For a bulb that goes from 2700 to 6500: `2700 + Warmth * 38` |
+
+### Things that catch people out
+
+- **Empty means leave it alone.** If `Colour` is null, don't send a colour.
+- **Off stays off.** Some bulbs turn on when you send them a colour. If the light is off and the change doesn't say on, turn it off again.
+- **IDs never change.** Use the bulb's serial number or network ID, never its name or its place in a list.
+- **Stay off Windows-only code.** A light brand only needs the network, so plain .NET is enough. That leaves room for Linux later.
+- **Throw when it fails.** Lumen shows **Could not connect** on that one tile and carries on.
+
+## If your brand needs a sign-in
+
+The template says you're always signed in. That's right for bulbs on your own Wi-Fi with no account. If yours needs something first, change the last part of **MyBrandBulbs.cs**.
+
+| Your brand uses | What to do |
+| --- | --- |
+| An email and password | Make `IsSignedIn` start as false and do the work in `SignInAsync`. Lumen's sign-in screen calls it with what was typed |
+| A key you copy from their app | The same. Use the password box for the key. The email box can't be empty, so type any word there |
+| A button you press on a hub | The same, with any word in both boxes. Press the button on the hub, press **Sign in** in Lumen, and ask the hub for a key in `SignInAsync` |
+
+Save the token or key with `ISecretStore`, which encrypts it. `App.xaml.cs` already has one called `secrets`. Read it back in `RestoreAsync`, which runs each time Lumen opens. Never save the password itself, and never write any of them to the log.
+
+## Change the words
+
+Setup and settings still say Meross. Search the **src** folder for `Meross account`, `Sign in to Meross` and `Add your lights in the Meross app`, and write your brand's name there. The starting screen's name for it is in `AppViewModel.cs`, next to `StartService.Lights`.
+
+Keep the **Lumen.Meross** folder even if you don't use it. Other parts borrow one file from it.
+
+## Limits today
+
+- One brand at a time, and one account. Using two together needs a small service that sits in front of both and passes each bulb to the right one.
+- Lumen thinks every bulb can do colour and white. If yours only does white, the colour buttons still show.
+- The template looks at each light every 10 seconds, so a change made in another app can take that long to show. If your brand can send news by itself, use that and look less often.

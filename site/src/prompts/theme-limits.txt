@@ -1,0 +1,17 @@
+I have an idea for how Lumen should look. Lumen is a Windows wall panel app for lights, weather and music. Tell me if a theme can do it before we make anything.
+
+Read this guide before you start: {{page}}
+The page "Every theme setting" lists all of them.
+
+Ask me for the idea. Then answer in plain words with three short lists:
+1. A theme can do this, and which settings do it.
+2. A theme can't do this, and why.
+3. The closest thing a theme can do instead.
+
+Facts to go by:
+- A theme sets colours, fonts, shapes, the light icons, layout choices, the background, the weather card and motion, and can change them at dawn, day, sunset and night.
+- It can't change the colour a lit bulb shows, move single buttons, add screens or run code.
+- Only settings in the guide exist. If you can't find one, say it can't be done with a theme.
+- AI-generated images are never allowed.
+
+If my idea needs code, tell me roughly which part of the app it touches, and stop there.

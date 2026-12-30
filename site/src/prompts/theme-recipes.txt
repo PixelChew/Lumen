@@ -1,0 +1,14 @@
+Add a look from the Lumen theme recipes to my theme. Lumen is a Windows wall panel app, and a theme is a folder with a theme.json file. I can't code.
+
+Read this guide before you start: {{page}}
+
+1. Ask me where my theme folder is, and which recipe I like.
+2. Merge the recipe into my theme.json. Each section name ("colours", "shapes", "layout", "background" and so on) may appear only once, so put the lines inside the section that is already there.
+3. Keep my id and name. Change the recipe's colours to suit the ones I already have.
+4. Check that the file is valid. Comments and trailing commas are allowed. Colours are #AARRGGBB with alpha first.
+5. Show me with pretend lights, then adjust it with me:
+   & "$HOME\Lumen\Lumen.exe" --sample --window --theme "<full path to the theme folder>"
+
+Rules:
+- Save a copy of my theme.json before you change it.
+- Never use AI-generated images. A photo recipe needs my own photo.

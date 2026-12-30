@@ -1,0 +1,312 @@
+---
+title: Theme recipes
+description: Copy one of these into your theme and change the colours.
+---
+
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import prompt from "../../prompts/theme-recipes.txt?raw";
+
+<AgentPrompt does="mix these into your theme" prompt={prompt} />
+
+Each recipe is one part of **theme.json**. If your file already has a part with that name, such as `"colours"`, put the new lines inside it. A name can only appear once.
+
+## Move the room panel
+
+Put it on the right.
+
+```jsonc
+"layout": {
+  "sidebar": {
+    "position": "Right",
+    "width": 280,
+    "margin": 24,
+  },
+}
+```
+
+## Hide the room panel
+
+This gives the tiles the whole screen. A **Room** button stays, and a bar at the bottom moves between screens.
+
+```jsonc
+"layout": {
+  "sidebar": {
+    "position": "Hidden",
+  },
+  "navigation": {
+    "mode": "DockBottom",
+    "pagerPosition": "Hidden",
+  },
+}
+```
+
+## Square lights with a real-colour edge
+
+The edge of each light takes the colour the bulb is set to.
+
+```jsonc
+"lightIndicator": {
+  "shape": "Square",
+  "cornerRadius": 2,
+  "borderThickness": 2,
+  "borderUsesLightColour": true,
+  "glowStrength": 0.15,
+}
+```
+
+## Soft glowing lights
+
+A rounder square with a halo around each lit bulb.
+
+```jsonc
+"lightIndicator": {
+  "shape": "Squircle",
+  "glowStrength": 0.35,
+}
+```
+
+## Slow drifting colour
+
+Three soft pools of colour that move. Keep `seconds` above 28 so a small tablet stays cool.
+
+```jsonc
+"background": {
+  "kind": "AnimatedOrbs",
+  "colour": "#FF0E2430",
+  "followsWeather": false,
+  "orbs": [
+    { "colour": "#FF1E5B70", "size": 1000, "x": 0.18, "y": 0.22, "moveX": 180, "moveY": 120, "seconds": 36, "opacity": 0.65 },
+    { "colour": "#FFE09A42", "size": 760, "x": 0.82, "y": 0.24, "moveX": -160, "moveY": 140, "seconds": 44, "opacity": 0.32 },
+    { "colour": "#FF14384A", "size": 940, "x": 0.6, "y": 0.84, "moveX": -140, "moveY": -110, "seconds": 48, "opacity": 0.6 },
+  ],
+}
+```
+
+## Northern lights
+
+Bands of colour that fade into each other.
+
+```jsonc
+"background": {
+  "kind": "AnimatedAurora",
+  "colour": "#FF0B1026",
+  "cycleSeconds": 36,
+  "followsWeather": false,
+  "keyframes": [
+    ["#FF0B1026", "#FF115E7A", "#FF3B2A7A"],
+    ["#FF0B152E", "#FF1C8F82", "#FF1A3B6E"],
+    ["#FF110F2E", "#FF4E3A99", "#FF1A748A"],
+  ],
+}
+```
+
+## A photo for each time of day
+
+Put four of your own photos in **assets/images**. You can leave some out.
+
+```jsonc
+"background": {
+  "kind": "Image",
+  "imageStretch": "UniformToFill",
+  "scrimColour": "#66000000",
+  "followsWeather": false,
+  "timeImages": {
+    "dawn": "assets/images/dawn.jpg",
+    "day": "assets/images/day.jpg",
+    "sunset": "assets/images/sunset.jpg",
+    "night": "assets/images/night.jpg",
+  },
+}
+```
+
+## A look for each time of day
+
+A forest that is misty at dawn and dark at night.
+
+```jsonc
+"colours": {
+  "accent": "#FF7FC08A",
+  "windowBackground": "#FF1D3326",
+  "card": "#CC24402F",
+},
+"background": {
+  "kind": "LinearGradient",
+  "angle": 180,
+  "followsWeather": false,
+  "stops": [
+    { "colour": "#FF3F6B4C", "offset": 0 },
+    { "colour": "#FF16291D", "offset": 1 },
+  ],
+},
+"times": {
+  "dawn": {
+    "colours": {
+      "accent": "#FFF2C98A",
+    },
+    "background": {
+      "stops": [
+        { "colour": "#FF8FA79A", "offset": 0 },
+        { "colour": "#FF2B4636", "offset": 1 },
+      ],
+    },
+  },
+  "night": {
+    "colours": {
+      "accent": "#FF9DB7E8",
+      "card": "#CC101C18",
+    },
+    "background": {
+      "stops": [
+        { "colour": "#FF14241F", "offset": 0 },
+        { "colour": "#FF060C0A", "offset": 1 },
+      ],
+    },
+  },
+}
+```
+
+## Your own weather card
+
+A pale frame, with a box behind each temperature. Take out any line you don't want.
+
+```jsonc
+"weatherCard": {
+  "style": "Custom",
+  "fill": "#FF0E3A52",
+  "border": "#FFBFE3F2",
+  "borderThickness": 2,
+  "innerLine": "#59BFE3F2",
+  "innerLineInset": 5,
+  "divider": "#59BFE3F2",
+  "text": "#FFF2FAFD",
+  "quietText": "#CCF2FAFD",
+  "icon": "#FFBFE3F2",
+  "sunIcon": "#FFFFD166",
+  "valueBox": "#FF082536",
+  "valueBoxRadius": 8,
+  "valueText": "#FFF2FAFD",
+}
+```
+
+## Light cards on a dark page
+
+Sand cards with dark words. Page titles stay white.
+
+```jsonc
+"mode": "Dark",
+"colours": {
+  "accent": "#FFB4552D",
+  "accentText": "#FFFFFFFF",
+  "windowBackground": "#FF3A2418",
+  "cardMode": "Light",
+  "card": "#F2F3E3C8",
+  "cardOff": "#B3D9C8AC",
+  "row": "#F2F3E3C8",
+  "cardText": "#FF3A2418",
+  "cardTextQuiet": "#CC3A2418",
+  "sidebarMaterial": "Solid",
+  "sidebarTint": "#F2F3E3C8",
+  "sidebarTintOpacity": 1.0,
+  "roomButtonOn": "#FFB4552D",
+  "roomButtonOnText": "#FFFFFFFF",
+  "toolButton": "#FFF3E3C8",
+  "toolButtonText": "#FF3A2418",
+},
+"background": {
+  "kind": "Solid",
+  "colour": "#FF3A2418",
+  "followsWeather": false,
+}
+```
+
+## A drawing on every light
+
+A star on each light and on the slider handle. The light keeps its own colour behind it. Draw inside a square that's 100 wide and 100 high.
+
+```jsonc
+"lightIndicator": {
+  "shape": "Circle",
+  "offFill": "#FF3A3F55",
+  "offGlyph": "#80FFFFFF",
+  "artwork": [
+    // A soft dark edge keeps the star clear on pale lights
+    {
+      "path": "M 50 18 L 59 40 L 83 41 L 64 56 L 71 79 L 50 66 L 29 79 L 36 56 L 17 41 L 41 40 Z",
+      "stroke": "#FF000000",
+      "strokeThickness": 5,
+      "opacity": 0.25,
+    },
+    {
+      "path": "M 50 18 L 59 40 L 83 41 L 64 56 L 71 79 L 50 66 L 29 79 L 36 56 L 17 41 L 41 40 Z",
+      "fill": "#FFFFFFFF",
+    },
+  ],
+},
+"shapes": {
+  "sliderHandleFill": "#FF2B3170",
+  "sliderHandleBorder": "#FFFFFFFF",
+  "sliderHandleBorderThickness": 2,
+  "sliderHandleArtwork": [
+    {
+      "path": "M 50 18 L 59 40 L 83 41 L 64 56 L 71 79 L 50 66 L 29 79 L 36 56 L 17 41 L 41 40 Z",
+      "fill": "#FFFFFFFF",
+    },
+  ],
+}
+```
+
+## Your own font
+
+Put the font in **assets/fonts**. After the `#` comes the font's own name, which you see at the top when you open the font file in Windows.
+
+```jsonc
+"typography": {
+  "displayFont": "assets/fonts/YourFont.ttf#Your Font",
+  "bodyFont": "assets/fonts/YourFont.ttf#Your Font",
+  "titleWeight": "SemiBold",
+  "titleScale": 1.0,
+  "bodyScale": 1.0,
+}
+```
+
+## Easy to read from across the room
+
+Strong contrast and nothing that moves.
+
+```jsonc
+"colours": {
+  "accent": "#FFFFD166",
+  "windowBackground": "#FF0C0E12",
+  "card": "#FF161A22",
+  "cardOff": "#FF101318",
+  "cardProblem": "#FF2B1418",
+  "cardStroke": "#80FFFFFF",
+  "cardStrokeThickness": 2,
+  "textPrimary": "#FFFFFFFF",
+  "textQuiet": "#E6FFFFFF",
+  "sidebarMaterial": "Solid",
+  "sidebarTint": "#FF0E1117",
+  "sidebarTintOpacity": 1.0,
+  "sidebarFallback": "#FF0E1117",
+  "cardMaterial": "Solid",
+},
+"shapes": {
+  "cardCornerRadius": 6,
+  "controlCornerRadius": 6,
+},
+"layout": {
+  "motion": {
+    "pageTransition": "None",
+    "speed": 0,
+    "enablePanelSlides": false,
+  },
+},
+"background": {
+  "kind": "Solid",
+  "colour": "#FF0C0E12",
+  "followsWeather": false,
+},
+"weatherCard": {
+  "style": "TintedCard",
+},
+```

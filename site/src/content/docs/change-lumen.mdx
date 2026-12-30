@@ -1,0 +1,155 @@
+---
+title: Change Lumen itself
+description: A map of the code, how to try things safely, and the few rules that keep it running.
+---
+
+import { Steps, FileTree } from "@astrojs/starlight/components";
+import AgentPrompt from "../../components/AgentPrompt.astro";
+import { codeUrl } from "../../../lumen.settings.mjs";
+import prompt from "../../prompts/change-lumen.txt?raw";
+
+<AgentPrompt does="make a change to Lumen" prompt={prompt} />
+
+Lumen is free to use, change and share, under the MIT licence. Make your own version and do what you like with it.
+
+## Can I make a plugin?
+
+Not as a separate file you drop in. Lumen turns into one finished program when it's built, and it can't load more code after that. There are three ways to add to it.
+
+| You want | The way in | Build again? |
+| --- | --- | --- |
+| A new look | [A theme](../make-a-theme/) | No |
+| New lights | [A light brand](../add-a-light-brand/) | Yes |
+| Anything else, like a new screen or service | Change the code, as below | Yes |
+
+## What it's made of
+
+Lumen is written in C# with .NET 10. The screens use WinUI 3, Microsoft's own set of Windows controls.
+
+<FileTree>
+
+- src/
+  - Lumen.Core/ The words everything shares, such as Light and Weather
+  - Lumen.Meross/ Talks to Meross
+  - Lumen.Music/ Finds and controls the speaker
+  - Lumen.Services/ Settings, themes, weather, films, updates, the log
+  - Lumen.Presentation/ What each screen says and does, with no drawing
+  - Lumen.App/ The screens themselves, and everything that is Windows only
+- tests/ One test project for each part above, except Core and App
+
+</FileTree>
+
+They only depend on each other in one direction. **Core** knows nothing about the rest. **App** knows everything. That's why the pretend home works: it swaps every service for a fake, and the screens can't tell.
+
+## Where do I look?
+
+| To change | Start in |
+| --- | --- |
+| How a tile looks | `src/Lumen.App/Controls/TileView.xaml` |
+| What a tile says | `src/Lumen.Presentation/Lights/TileViewModel.cs` |
+| The room panel | `src/Lumen.App/Controls/RoomPanel.xaml` |
+| Setup | `src/Lumen.Presentation/Screens/SetupViewModel.cs` and `src/Lumen.App/Screens/SetupView.xaml` |
+| The weather service | `IWeatherService` in `src/Lumen.Core/Home.cs`, and `src/Lumen.Services/Weather` |
+| The music service | `IMusicService` in `src/Lumen.Core/Music.cs`, and `src/Lumen.Music` |
+| Films and shows | `src/Lumen.Services/Movies` and `src/Lumen.App/Screens/MoviesView.xaml` |
+| The list of screens and their order | `src/Lumen.Presentation/Screens/PageOrder.cs` |
+| The moving background | `src/Lumen.Presentation/Look/Backdrop.cs` |
+| What a theme can set | `src/Lumen.Core/Theming/ThemeModels.cs` and `ThemeResolver.cs` |
+| Which services the app uses | `RealServices()` in `src/Lumen.App/App.xaml.cs` |
+
+To replace a service, write a class that does what its **interface** asks. An interface is a list of jobs with no work in it, such as "get the weather for this place". Then use your class in `RealServices()`.
+
+## Try a change safely
+
+This takes a Windows 11 PC with [two free tools from Microsoft](../install/#build-it-yourself).
+
+<Steps>
+
+1. **Make your change** in a copy of the code.
+
+2. **Build it into its own folder.** Run this from the folder that has **src** in it.
+
+   ```powershell
+   $env:Path += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+   dotnet publish src\Lumen.App\Lumen.App.csproj -c Release -r win-x64 -p:Platform=x64 -o "$HOME\Lumen-test"
+   ```
+
+3. **Open it with a pretend home.** This never touches your lights, your speaker or your settings.
+
+   ```powershell
+   & "$HOME\Lumen-test\Lumen.exe" --sample --window
+   ```
+
+4. **Run the tests** for the part you changed.
+
+   ```powershell
+   dotnet test tests\Lumen.Presentation.Tests
+   ```
+
+</Steps>
+
+### Set the scene
+
+Add any of these after `--sample` to see a certain moment without waiting for it.
+
+| Add | To see |
+| --- | --- |
+| `--window` | A window in place of the full screen |
+| `--view setup` | First-time setup. Also `groups` and `empty` |
+| `--lights 9` | A certain number of lights |
+| `--sky Rain` | Weather. Also `Clear`, `PartlyCloudy`, `Cloudy`, `Fog`, `Storm` and `Snow` |
+| `--hour 7` | A time of day, from 0 to 23 |
+| `--music playing` | Music on. Also `paused` |
+| `--fail lights` | What happens when something can't connect. Also `weather` and `music` |
+| `--battery 15` | A low battery |
+| `--theme "C:\path\to\theme"` | A theme folder or a `.lumenskin` file |
+
+## Keep your own version
+
+Lumen looks for a new release every five minutes and installs it overnight. It does that to a copy you've changed too, and your changes would be gone in the morning. Point it at your own copy of the code first.
+
+<Steps>
+
+1. **Make your own copy on GitHub.** Open <a href={codeUrl}>Lumen's page</a> and press **Fork**.
+
+2. **Change the address.** Open `src/Lumen.Services/Updates/GitHubSource.cs`. Two lines near the top hold it, `Repo` and `AppDownloads`. Swap `PixelChew/Lumen` in both for the name of your copy, which GitHub shows at the top of its page.
+
+3. **Build it again.** With no releases in your copy, Lumen stays as you made it.
+
+</Steps>
+
+When you publish a release there, your devices install it the next night. The steps for that are in the readme.
+
+## What Lumen saves, and where
+
+Everything is in `%LOCALAPPDATA%\Lumen`.
+
+| | What's in it |
+| --- | --- |
+| `settings.json` | Your lights, groups, routines, town and choices. If it gets damaged, Lumen sets it aside and starts fresh |
+| `secrets` | Tokens and keys, locked to your Windows account. They can't be opened on another PC |
+| `themes` | A folder for each theme you've imported |
+| `updates` | New versions on their way in, and the one before |
+| `logs` | What Lumen did. Passwords, tokens and emails are taken out |
+
+These are the places Lumen talks to on the internet: Meross for lights, Open-Meteo for weather, GitHub for updates, and TMDB for films if you add your own free key. Music stays on your own network, between Lumen and the speaker.
+
+## Leave room for Linux
+
+Lumen only runs on Windows today. We'd like to keep Linux possible, so new code shouldn't close that door.
+
+- **Put your feature outside Lumen.App when you can.** Every other project is plain .NET, which also runs on Linux.
+- **Ask for Windows through an interface.** Describe the job in the shared code and do the Windows part in **Lumen.App**. A Linux version could then bring its own.
+- **Label what needs Windows.** Start the summary comment on that class with `Windows-only feature:` and say why.
+- **Build file paths with `Path.Combine`,** and don't write `C:\` or a backslash into the code.
+
+
+
+- **One broken thing never stops the rest.** If your service fails, say so quietly and let the others work.
+- **Nothing waits.** The screen can't freeze while something loads. Every slow job takes a cancellation token, so it can be stopped.
+- **It has to survive the final build.** Lumen uses Native AOT, which cuts out code it thinks nobody uses. Reading JSON needs source generation, and code can't be loaded later. Always check the published app, because a normal debug run hides these faults.
+- **Secrets stay secret.** Use `ISecretStore`. Never write a password, token or email to the log.
+- **Keep it free of Windows where you can.** [Here's how](#leave-room-for-linux).
+- **It runs on a small tablet.** Draw things once, and stop moving things nobody can see.
+- **No AI-generated images,** anywhere.
+- **Warnings count as errors.** The build stops until they're fixed.

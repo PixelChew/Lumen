@@ -1,0 +1,17 @@
+Check my Lumen theme for mistakes. Lumen is a Windows wall panel app, and a theme is a folder with a theme.json file. I can't code.
+
+Read this guide before you start: {{page}}
+{{code}}
+src/Lumen.Core/Theming/ThemeResolver.cs is what really checks a theme.
+
+Ask me where my theme folder or .lumenskin file is. A .lumenskin is a zip. Then check:
+1. The file is valid JSON, apart from comments and trailing commas, which are allowed.
+2. The id is 1 to 48 small letters, digits, - or _, starting with a letter or digit, and isn't "default".
+3. Every setting exists in the guide, is in the right section, and no section appears twice.
+4. Colours are #RGB, #ARGB, #RRGGBB or #AARRGGBB with alpha first. Look for ones that seem to be in the CSS order.
+5. Numbers are in range, and lists have the right length. Mesh and weather palettes need exactly 7 colours.
+6. Every picture and font named in the file is there, with the same spelling.
+7. Only .json .png .jpg .jpeg .webp .ttf .otf .svg files are inside. 64 files, 10 MB each, 25 MB in total, one theme.json.
+8. Words are easy to read: at least 4.5 to 1 contrast.
+
+Tell me what you found in plain words, worst first. Fix the ones I say yes to, and save a copy of the file before you do.
