@@ -85,6 +85,17 @@ jobs:
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           $theme = if ('${{ matrix.theme }}') { "$PWD\${{ matrix.theme }}" } else { '' }
           .\ci\ui.ps1 -Exe "$PWD\out\Lumen\Lumen.exe" -Out "$PWD\screens" -Tag ${{ matrix.tag }} -Theme $theme -Only "${{ matrix.only }}"
+      - name: TEMP thumbnails in the log
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($f in Get-ChildItem screens -Filter *.jpg) {
+            $i = [System.Drawing.Image]::FromFile($f.FullName)
+            $b = New-Object System.Drawing.Bitmap $i, 640, 360
+            $m = New-Object IO.MemoryStream; $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            "IMG $($f.BaseName) $([Convert]::ToBase64String($m.ToArray()))"
+          }
       - uses: actions/upload-artifact@v7
         if: always()
         with:

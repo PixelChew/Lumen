@@ -48,7 +48,14 @@ function Shot($name) {
 }
 $work = Join-Path $env:RUNNER_TEMP "lumen-$Tag"; New-Item -ItemType Directory -Force $work | Out-Null
 $script:failed = @()
-function Fail($what) { $script:failed += "$($script:section): $what"; Write-Host "FAIL $($script:section): $what" }
+function Fail($what) {
+  $script:failed += "$($script:section): $what"; Write-Host "FAIL $($script:section): $what"
+  # What was on screen, to tell a missing control from a wrong step.
+  if ($script:root) {
+    $seen = foreach ($e in $script:root.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) { if (-not $e.Current.IsOffscreen -and $e.Current.Name) { $e.Current.Name } }
+    Write-Host "     on screen: $(($seen | Select-Object -Unique -First 60) -join ' | ')"
+  }
+}
 function Find($name) {
   $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name
   foreach ($e in $script:root.FindAll('Descendants', $c)) {
