@@ -228,12 +228,12 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Two lines for the starting screen: what failed, and what Lumen will do.</summary>
     private static (string Problem, string Plan) Describe(IReadOnlyList<StartService> failed, bool hasMusic)
     {
-        string[] names = [.. failed.Select(s => s switch { StartService.Lights => "Meross", StartService.Weather => "the weather", _ => "YouTube Music" })];
+        string[] names = [.. failed.Select(s => s switch { StartService.Lights => "Meross", StartService.Weather => "the weather", _ => "your speaker" })];
         var list = names.Length == 1 ? names[0] : string.Join(", ", names[..^1]) + " and " + names[^1];
         var (lights, music) = (!failed.Contains(StartService.Lights), hasMusic && !failed.Contains(StartService.Music));
         var plan = failed is [StartService.Weather] ? "Starting without weather..."
             : lights ? "Starting in lights only mode..."
-            : music ? "Starting in music only mode..."
+            : music ? "Starting in media only mode..."
             : "Starting in limited mode...";
         return ($"Failed to connect to {list}.", plan);
     }
@@ -267,13 +267,13 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
     }
 
     private static string AreaOf(StartService service) =>
-        service switch { StartService.Lights => "Lights", StartService.Weather => "Weather", _ => "Music" };
+        service switch { StartService.Lights => "Lights", StartService.Weather => "Weather", _ => "Media" };
 
     private void ShowWaiting() => StartText = _waiting.Count == 0 ? "Ready" : _waiting[0] switch
     {
         StartService.Lights => "Connecting to your lights",
         StartService.Weather => "Getting the weather",
-        _ => "Connecting to YouTube Music",
+        _ => "Connecting to your speaker",
     };
 
     private async Task<bool> ConnectLightsAsync()

@@ -1,4 +1,4 @@
-You are helping me customise Lumen, a Windows wall panel app for lights, weather and music. I am not a programmer, so use plain words and do the technical steps yourself.
+You are helping me customise Lumen, a Windows wall panel app for lights, weather and media. I am not a programmer, so use plain words and do the technical steps yourself.
 
 {{code}}
 Read this guide before you start: {{page}}

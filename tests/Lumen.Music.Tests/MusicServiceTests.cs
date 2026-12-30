@@ -9,9 +9,9 @@ public sealed class MusicServiceTests
 {
     private static readonly Speaker Soundbar = new("soundbar-1", "Living room speaker", "192.168.1.50", 8009, false);
 
-    private const string TransportId = "ytm-transport-42";
+    private const string TransportId = "media-transport-42";
 
-    private static readonly string YtmReceiverStatusJson = $$"""
+    private static readonly string MediaReceiverStatusJson = $$"""
         {
           "type": "RECEIVER_STATUS",
           "requestId": 1,
@@ -19,8 +19,8 @@ public sealed class MusicServiceTests
             "volume": { "level": 0.42, "muted": false },
             "applications": [
               {
-                "appId": "{{CastProtocol.YouTubeMusicAppId}}",
-                "displayName": "YouTube Music",
+                "appId": "CC32E753",
+                "displayName": "Spotify",
                 "transportId": "{{TransportId}}",
                 "isIdleScreen": false,
                 "namespaces": [
@@ -111,8 +111,8 @@ public sealed class MusicServiceTests
         // Wait for initial receiver CONNECT + GET_STATUS.
         await conn.WaitForSentAsync(m => m.Namespace == CastProtocol.NsReceiver && ContainsType(m, "GET_STATUS"));
 
-        // Speaker responds with YouTube Music running.
-        conn.EnqueueIncoming(CastProtocol.NsReceiver, YtmReceiverStatusJson);
+        // Speaker responds with a Cast media app running.
+        conn.EnqueueIncoming(CastProtocol.NsReceiver, MediaReceiverStatusJson);
 
         // Service must join the running transport and ask for media status.
         await conn.WaitForSentAsync(m =>
@@ -181,7 +181,7 @@ public sealed class MusicServiceTests
 
         await service.SelectSpeakerAsync(Soundbar.Id);
         await conn.WaitForSentAsync(m => m.Namespace == CastProtocol.NsReceiver && ContainsType(m, "GET_STATUS"));
-        conn.EnqueueIncoming(CastProtocol.NsReceiver, YtmReceiverStatusJson);
+        conn.EnqueueIncoming(CastProtocol.NsReceiver, MediaReceiverStatusJson);
         await conn.WaitForSentAsync(m => m.DestinationId == TransportId && m.Namespace == CastProtocol.NsMedia);
         conn.EnqueueIncoming(CastProtocol.NsMedia, PlayingMediaStatusJson, sourceId: TransportId);
         await readyTcs.Task.WaitAsync(TimeSpan.FromSeconds(3));
@@ -293,7 +293,7 @@ public sealed class MusicServiceTests
 
         await service.SelectSpeakerAsync(Soundbar.Id);
         await conn1.WaitForSentAsync(m => m.Namespace == CastProtocol.NsReceiver && ContainsType(m, "GET_STATUS"));
-        conn1.EnqueueIncoming(CastProtocol.NsReceiver, YtmReceiverStatusJson);
+        conn1.EnqueueIncoming(CastProtocol.NsReceiver, MediaReceiverStatusJson);
         await conn1.WaitForSentAsync(m => m.DestinationId == TransportId && m.Namespace == CastProtocol.NsMedia);
         conn1.EnqueueIncoming(CastProtocol.NsMedia, PlayingMediaStatusJson, sourceId: TransportId);
         await firstPlaying.Task.WaitAsync(TimeSpan.FromSeconds(3));
@@ -308,7 +308,7 @@ public sealed class MusicServiceTests
         Assert.True(factory.AttemptCount >= 3);
 
         await conn2.WaitForSentAsync(m => m.Namespace == CastProtocol.NsReceiver && ContainsType(m, "GET_STATUS"));
-        conn2.EnqueueIncoming(CastProtocol.NsReceiver, YtmReceiverStatusJson);
+        conn2.EnqueueIncoming(CastProtocol.NsReceiver, MediaReceiverStatusJson);
         await conn2.WaitForSentAsync(m => m.DestinationId == TransportId && m.Namespace == CastProtocol.NsMedia);
         conn2.EnqueueIncoming(CastProtocol.NsMedia, PlayingMediaStatusJson, sourceId: TransportId);
         await restoredAfterReconnect.Task.WaitAsync(TimeSpan.FromSeconds(3));
@@ -332,7 +332,7 @@ public sealed class MusicServiceTests
         await service.SelectSpeakerAsync(Soundbar.Id);
         await conn.WaitForSentAsync(m => m.Namespace == CastProtocol.NsReceiver && ContainsType(m, "GET_STATUS"));
 
-        // Speaker reports only an idle backdrop screen (no YouTube Music running).
+        // Speaker reports only an idle backdrop screen (no media app running).
         conn.EnqueueIncoming(CastProtocol.NsReceiver, """
             {
               "type": "RECEIVER_STATUS",
@@ -369,6 +369,80 @@ public sealed class MusicServiceTests
         Assert.Equal(2, conn.SentMessages.Count);
         Assert.DoesNotContain(conn.SentMessages, m => m.Namespace == CastProtocol.NsMedia);
         AssertNeverSentForbiddenCommands(conn);
+    }
+
+    [Fact]
+    public async Task NonMediaApp_IsIgnored_WhileAnyMediaNamespaceAppIsJoined()
+    {
+        var discovery = new FakeSpeakerDiscovery(Soundbar);
+        var conn = new FakeCastConnection();
+        var factory = new FakeCastConnectionFactory(conn);
+
+        await using var service = new MusicService(discovery, factory, TimeProvider.System, FastTestOptions);
+
+        var playingTcs = new TaskCompletionSource<NowPlaying?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.CurrentChanged += (_, np) =>
+        {
+            if (np is not null) playingTcs.TrySetResult(np);
+        };
+
+        await service.SelectSpeakerAsync(Soundbar.Id);
+        await conn.WaitForSentAsync(m => m.Namespace == CastProtocol.NsReceiver && ContainsType(m, "GET_STATUS"));
+
+        // Active non-idle app without the Cast media namespace should be ignored.
+        conn.EnqueueIncoming(CastProtocol.NsReceiver, """
+            {
+              "type": "RECEIVER_STATUS",
+              "requestId": 1,
+              "status": {
+                "applications": [
+                  {
+                    "appId": "CUSTOMAPP",
+                    "displayName": "Dashboard",
+                    "transportId": "custom-transport-1",
+                    "isIdleScreen": false,
+                    "namespaces": [
+                      { "name": "urn:x-cast:com.example.custom" }
+                    ]
+                  }
+                ]
+              }
+            }
+            """);
+
+        await Task.Delay(50);
+        Assert.DoesNotContain(conn.SentMessages, m => m.DestinationId == "custom-transport-1");
+
+        // Any active app that supports urn:x-cast:com.google.cast.media should be joined.
+        conn.EnqueueIncoming(CastProtocol.NsReceiver, $$"""
+            {
+              "type": "RECEIVER_STATUS",
+              "requestId": 2,
+              "status": {
+                "applications": [
+                  {
+                    "appId": "233637DE",
+                    "displayName": "Podcasts",
+                    "transportId": "other-media-transport",
+                    "isIdleScreen": false,
+                    "namespaces": [
+                      { "name": "{{CastProtocol.NsMedia}}" }
+                    ]
+                  }
+                ]
+              }
+            }
+            """);
+
+        await conn.WaitForSentAsync(m =>
+            m.DestinationId == "other-media-transport" &&
+            m.Namespace == CastProtocol.NsMedia &&
+            ContainsType(m, "GET_STATUS"));
+
+        conn.EnqueueIncoming(CastProtocol.NsMedia, PlayingMediaStatusJson, sourceId: "other-media-transport");
+        var playing = await playingTcs.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.NotNull(playing);
+        Assert.Equal("Test Track", playing.Title);
     }
 
     private static bool ContainsType(CastMessage message, string expectedType)

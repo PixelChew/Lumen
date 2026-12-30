@@ -1,4 +1,4 @@
-I have an idea for how Lumen should look. Lumen is a Windows wall panel app for lights, weather and music. Tell me if a theme can do it before we make anything.
+I have an idea for how Lumen should look. Lumen is a Windows wall panel app for lights, weather and media. Tell me if a theme can do it before we make anything.
 
 Read this guide before you start: {{page}}
 The page "Every theme setting" lists all of them.

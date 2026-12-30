@@ -43,7 +43,7 @@ internal sealed class SampleUpdates(int? percent = null) : IUpdates
 
     public bool HasNews { get; private set; } = true;
     public Task<IReadOnlyList<NewsLine>> NewsAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<NewsLine>>(new List<NewsLine> { new("Music", true), new("Tap the album art to fill the screen with it.", false) });
+        Task.FromResult<IReadOnlyList<NewsLine>>(new List<NewsLine> { new("Media", true), new("Tap the album art to fill the screen with it.", false) });
     public void NewsRead() => HasNews = false;
 }
 

@@ -4,7 +4,6 @@ namespace Lumen.Music;
 
 internal static class CastProtocol
 {
-    public const string YouTubeMusicAppId = "2DB7CC49";
     public const int DefaultPort = 8009;
     public const string DefaultSourceId = "sender-0";
     public const string DefaultReceiverId = "receiver-0";

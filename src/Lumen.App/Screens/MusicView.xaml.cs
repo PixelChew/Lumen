@@ -33,6 +33,6 @@ public sealed partial class MusicView : UserControl
 
     private void OnCover(object sender, RoutedEventArgs e) => Shell.Current?.OpenAlbumArt(Art);
 
-    public string EmptyTitle(bool isFailed) => isFailed ? "Couldn't connect to YouTube Music" : "Nothing playing";
-    public string EmptyDetail(bool isFailed) => isFailed ? "Retrying every 30 minutes" : "Start playing on YouTube Music";
+    public string EmptyTitle(bool isFailed) => isFailed ? "Couldn't connect to your speaker" : "Nothing playing";
+    public string EmptyDetail(bool isFailed) => isFailed ? "Retrying every 30 minutes" : "Start casting to your speaker";
 }

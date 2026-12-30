@@ -50,7 +50,7 @@ They only depend on each other in one direction. **Core** knows nothing about th
 | The room panel | `src/Lumen.App/Controls/RoomPanel.xaml` |
 | Setup | `src/Lumen.Presentation/Screens/SetupViewModel.cs` and `src/Lumen.App/Screens/SetupView.xaml` |
 | The weather service | `IWeatherService` in `src/Lumen.Core/Home.cs`, and `src/Lumen.Services/Weather` |
-| The music service | `IMusicService` in `src/Lumen.Core/Music.cs`, and `src/Lumen.Music` |
+| The media service | `IMusicService` in `src/Lumen.Core/Music.cs`, and `src/Lumen.Music` |
 | Films and shows | `src/Lumen.Services/Movies` and `src/Lumen.App/Screens/MoviesView.xaml` |
 | The list of screens and their order | `src/Lumen.Presentation/Screens/PageOrder.cs` |
 | The moving background | `src/Lumen.Presentation/Look/Backdrop.cs` |
@@ -99,7 +99,7 @@ Add any of these after `--sample` to see a certain moment without waiting for it
 | `--lights 9` | A certain number of lights |
 | `--sky Rain` | Weather. Also `Clear`, `PartlyCloudy`, `Cloudy`, `Fog`, `Storm` and `Snow` |
 | `--hour 7` | A time of day, from 0 to 23 |
-| `--music playing` | Music on. Also `paused` |
+| `--music playing` | Media on. Also `paused` |
 | `--fail lights` | What happens when something can't connect. Also `weather` and `music` |
 | `--battery 15` | A low battery |
 | `--theme "C:\path\to\theme"` | A theme folder or a `.lumenskin` file |
@@ -144,7 +144,7 @@ Everything is in `%LOCALAPPDATA%\Lumen`.
 | `updates` | New versions on their way in, and the one before |
 | `logs` | What Lumen did. Passwords, tokens and emails are taken out |
 
-These are the places Lumen talks to on the internet: Meross for lights, Open-Meteo for weather, BigDataCloud to name your town if you press **Use my location**, GitHub for updates, and TMDB and JustWatch for films if you add a TMDB key. Music stays on your own network, between Lumen and the speaker.
+These are the places Lumen talks to on the internet: Meross for lights, Open-Meteo for weather, BigDataCloud to name your town if you press **Use my location**, GitHub for updates, and TMDB and JustWatch for films if you add a TMDB key. Media stays on your own network, between Lumen and the speaker.
 
 ## Rules for new code
 

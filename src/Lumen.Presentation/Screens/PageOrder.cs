@@ -32,7 +32,7 @@ public static class PageOrder
     {
         AppPage.Home => new(page, "Home", "Other light pages stay with it", "\uE80F"),
         AppPage.Routines => new(page, "Routines", "", "\uE945"),
-        AppPage.Music => new(page, "Music", "", "\uEC4F"),
+        AppPage.Music => new(page, "Media", "", "\uEC4F"),
         AppPage.Weather => new(page, "Weather", "", "\uE706"),
         AppPage.Movies => new(page, "Movies & TV", "", "\uE8B2"),
         _ => new(page, "System", "", "\uE770"),

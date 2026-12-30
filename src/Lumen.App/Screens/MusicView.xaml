@@ -18,7 +18,7 @@
     </UserControl.Resources>
 
     <Grid Padding="328,0,32,0">
-        <TextBlock Margin="-3,44,0,0" Style="{StaticResource ScreenTitleStyle}" Text="Music" />
+        <TextBlock Margin="-3,44,0,0" Style="{StaticResource ScreenTitleStyle}" Text="Media" />
 
         <Grid x:Name="Playing" Height="440" VerticalAlignment="Center" Margin="0,89,0,0" ColumnSpacing="40" Visibility="{x:Bind local:Ui.Show(Music.HasMusic), Mode=OneWay}">
             <Grid.ColumnDefinitions>
