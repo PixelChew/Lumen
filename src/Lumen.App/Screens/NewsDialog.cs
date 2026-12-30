@@ -40,7 +40,10 @@ public sealed partial class NewsDialog : ContentDialog
             return;
         }
         _lines.Children.Clear();
-        foreach (var line in news)
+        // Notes that open with a welcome name the box.
+        var welcome = news[0] is { IsHeading: true } first && first.Text.StartsWith("Welcome to ", StringComparison.Ordinal);
+        if (welcome) Title = news[0].Text;
+        foreach (var line in news.Skip(welcome ? 1 : 0))
         {
             _lines.Children.Add(line.IsHeading
                 ? new TextBlock { Text = line.Text, FontSize = 18, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) }

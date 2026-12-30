@@ -3,6 +3,8 @@ using Lumen.Presentation.Lights;
 using Lumen.Presentation.Screens;
 
 // Native AOT must know every list that is handed to a WinUI control.
+// The file types of the save and open windows. Without this, exporting a backup or a theme fails.
+[assembly: WinRT.GeneratedWinRTExposedExternalType(typeof(List<string>))]
 [assembly: WinRT.GeneratedWinRTExposedExternalType(typeof(ObservableCollection<ScreenViewModel>))]
 [assembly: WinRT.GeneratedWinRTExposedExternalType(typeof(ObservableCollection<TileViewModel>))]
 [assembly: WinRT.GeneratedWinRTExposedExternalType(typeof(List<Swatch>))]

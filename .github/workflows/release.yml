@@ -1,0 +1,42 @@
+# Builds the ready-made copy of Lumen on GitHub's Windows machines and adds it to a draft release.
+# Publishing the draft is left to a person, because installed copies take whatever is published.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the draft release, for example v1.2.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        shell: pwsh
+        run: |
+          $env:PATH = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer;$env:PATH"
+          dotnet publish src/Lumen.App/Lumen.App.csproj -c Release -r win-x64 -p:Platform=x64 "-p:LumenCommit=$env:GITHUB_SHA" -o out/Lumen
+      - name: Zip
+        shell: pwsh
+        run: |
+          Get-ChildItem out/Lumen -Recurse -Filter *.pdb | Remove-Item
+          Copy-Item LICENSE out/Lumen
+          Compress-Archive -Path out/Lumen -DestinationPath "out/Lumen-$($env:TAG.TrimStart('v'))-win-x64.zip"
+      - name: Add to the release
+        shell: pwsh
+        run: |
+          gh release upload $env:TAG (Get-Item out/Lumen-*.zip).FullName --clobber
+          if ($LASTEXITCODE) { exit 1 }
+          gh release edit $env:TAG --target $env:GITHUB_SHA

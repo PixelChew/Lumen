@@ -3,7 +3,10 @@ using System.Text;
 
 namespace Lumen.Services.Updates;
 
-/// <summary>Builds Lumen on this device with the .NET SDK, and swaps the finished folder with the one in use.</summary>
+/// <summary>
+/// Gets a new version ready and swaps its folder with the one in use. A release's ready-built copy is downloaded.
+/// A release without one is built on this device with the .NET SDK. The build and the swap need Windows.
+/// </summary>
 /// <param name="work">Where code, finished versions and the previous version are kept.</param>
 /// <param name="app">The folder Lumen runs from. Its path never changes, so shortcuts and starting with Windows keep working.</param>
 /// <param name="arguments">What Lumen was opened with.</param>
@@ -27,6 +30,15 @@ public sealed class DeviceInstaller(IUpdateSource source, string work, string ap
         Clear(Building);
         foreach (var old in Directory.GetDirectories(work, "ready-*")) Clear(old);
 
+        if (await source.DownloadAppAsync(commit, Code, percent => report("Downloading the new version", percent), ct).ConfigureAwait(false))
+        {
+            var folder = Directory.GetDirectories(Code).SingleOrDefault(d => File.Exists(Path.Combine(d, "Lumen.exe")))
+                ?? throw new InvalidDataException("The download holds no Lumen.exe");
+            Directory.Move(folder, Ready(commit));
+            ClearCode();
+            return;
+        }
+
         await source.DownloadAsync(commit, Code, ct).ConfigureAwait(false);
         // GitHub puts everything in one folder named after the commit.
         var root = Directory.GetDirectories(Code).Single();
@@ -39,6 +51,11 @@ public sealed class DeviceInstaller(IUpdateSource source, string work, string ap
         await PublishAsync(root, commit, report, ct).ConfigureAwait(false);
         if (!File.Exists(Path.Combine(Building, "Lumen.exe"))) throw new InvalidDataException("The build made no Lumen.exe");
         Directory.Move(Building, Ready(commit));
+        ClearCode();
+    }
+
+    private void ClearCode()
+    {
         try { Clear(Code); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* Cleared before the next build. */ }
     }

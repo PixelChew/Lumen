@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Lumen.Services.Updates;
@@ -16,6 +17,13 @@ public interface IUpdateSource
 
     /// <summary>Puts the code of one commit in a new folder.</summary>
     Task DownloadAsync(string commit, string folder, CancellationToken ct = default);
+
+    /// <summary>
+    /// Puts the ready-built copy of one commit in a new folder. False when its release has none.
+    /// Throws when what arrives is not what was published.
+    /// </summary>
+    /// <param name="progress">Told how much has arrived, from 0 to 100.</param>
+    Task<bool> DownloadAppAsync(string commit, string folder, Action<int> progress, CancellationToken ct = default);
 
     /// <summary>The notes of the release for one version number. Empty when there is none.</summary>
     Task<string> NotesAsync(string version, CancellationToken ct = default);
@@ -42,7 +50,12 @@ public sealed class GitHubSource(HttpClient web) : IUpdateSource
     public const string ImmediateMark = "[immediate]";
     private const string Repo = "https://api.github.com/repos/PixelChew/Lumen";
 
+    // The ready-built copy is for Windows. A Linux version would pick its own file here.
+    private const string AppFileEnd = "-win-x64.zip";
+    private const string AppDownloads = "https://github.com/PixelChew/Lumen/releases/download/";
+
     private readonly Lock _gate = new();
+    private (string Commit, string Url, string Sha256)? _app;
     private (string? Installed, EntityTagHeaderValue Tag, LatestVersion Version)? _last;
 
     public async Task<LatestVersion?> CheckAsync(string? installed, CancellationToken ct = default)
@@ -61,7 +74,12 @@ public sealed class GitHubSource(HttpClient web) : IUpdateSource
         var commit = await CommitAsync(tagName, ct).ConfigureAwait(false);
         var isImmediate = commit != installed && (IsMarked(release.RootElement, "name") || IsMarked(release.RootElement, "body"));
         var version = new LatestVersion(commit, isImmediate);
-        lock (_gate) _last = response.Headers.ETag is { } tag ? (installed, tag, version) : null;
+        var app = ReadyCopy(release.RootElement, commit);
+        lock (_gate)
+        {
+            _app = app;
+            _last = response.Headers.ETag is { } tag ? (installed, tag, version) : null;
+        }
         return version;
     }
 
@@ -78,6 +96,43 @@ public sealed class GitHubSource(HttpClient web) : IUpdateSource
         }
         await ZipFile.ExtractToDirectoryAsync(zip, folder, ct).ConfigureAwait(false);
         File.Delete(zip);
+    }
+
+    public async Task<bool> DownloadAppAsync(string commit, string folder, Action<int> progress, CancellationToken ct = default)
+    {
+        (string Commit, string Url, string Sha256)? app;
+        lock (_gate) app = _app;
+        if (app is not { } ready || ready.Commit != commit) return false;
+
+        Directory.CreateDirectory(folder);
+        var zip = Path.Combine(folder, "app.zip");
+        using var request = new HttpRequestMessage(HttpMethod.Get, ready.Url);
+        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Lumen", null));
+        using (var response = await web.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+        {
+            response.EnsureSuccessStatusCode();
+            var length = response.Content.Headers.ContentLength ?? 0;
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            await using var from = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            await using var file = File.Create(zip);
+            var part = new byte[81920];
+            long arrived = 0;
+            int read;
+            while ((read = await from.ReadAsync(part, ct).ConfigureAwait(false)) > 0)
+            {
+                hash.AppendData(part, 0, read);
+                await file.WriteAsync(part.AsMemory(0, read), ct).ConfigureAwait(false);
+                arrived += read;
+                if (length > 0) progress((int)Math.Min(100, arrived * 100 / length));
+            }
+            if (!Convert.ToHexString(hash.GetHashAndReset()).Equals(ready.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("The download was damaged, so it was not installed");
+            }
+        }
+        await ZipFile.ExtractToDirectoryAsync(zip, folder, ct).ConfigureAwait(false);
+        File.Delete(zip);
+        return true;
     }
 
     public async Task<string> NotesAsync(string version, CancellationToken ct = default)
@@ -125,6 +180,24 @@ public sealed class GitHubSource(HttpClient web) : IUpdateSource
         var commit = head.RootElement.GetProperty("sha").GetString()!;
         if (commit.Length != 40 || !commit.All(char.IsAsciiHexDigit)) throw new InvalidDataException("GitHub sent an unknown kind of commit");
         return commit;
+    }
+
+    /// <summary>The release's ready-built file, when it has one that GitHub gives a checksum for.</summary>
+    private static (string Commit, string Url, string Sha256)? ReadyCopy(JsonElement release, string commit)
+    {
+        if (!release.TryGetProperty("assets", out var assets)) return null;
+        foreach (var asset in assets.EnumerateArray())
+        {
+            var name = asset.GetProperty("name").GetString() ?? "";
+            var url = asset.GetProperty("browser_download_url").GetString() ?? "";
+            var digest = asset.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString()! : "";
+            if (name.StartsWith("Lumen", StringComparison.Ordinal) && name.EndsWith(AppFileEnd, StringComparison.Ordinal)
+                && url.StartsWith(AppDownloads, StringComparison.Ordinal) && digest.StartsWith("sha256:", StringComparison.Ordinal))
+            {
+                return (commit, url, digest["sha256:".Length..]);
+            }
+        }
+        return null;
     }
 
     private static bool IsMarked(JsonElement release, string field) =>

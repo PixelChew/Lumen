@@ -324,6 +324,7 @@ public sealed class UpdaterTests : IDisposable
     {
         public LatestVersion? Latest = new(New, false);
         public Exception? Error;
+        public Task<bool> DownloadAppAsync(string commit, string folder, Action<int> progress, CancellationToken ct = default) => Task.FromResult(false);
         public Task<LatestVersion?> CheckAsync(string? installed, CancellationToken ct = default) =>
             Error is null ? Task.FromResult(Latest) : Task.FromException<LatestVersion?>(Error);
         public Task CheckKeyAsync(string key, CancellationToken ct = default) =>
