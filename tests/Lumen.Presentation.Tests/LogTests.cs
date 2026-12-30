@@ -24,15 +24,15 @@ public sealed class LogTests : IDisposable
         await t.StartAsync();
         Assert.True(Has("App", "Starting"));
         Assert.True(Has("Lights", "Connected in"));
-        Assert.True(Has("Music", "Failed to connect after"));
-        Assert.True(Has("App", "Failed to connect to YouTube Music. Starting in lights only mode"));
-        Assert.True(Has("App", "Switched off: Music. Next try at 21:42"));
+        Assert.True(Has("Media", "Failed to connect after"));
+        Assert.True(Has("App", "Failed to connect to your speaker. Starting in lights only mode"));
+        Assert.True(Has("App", "Switched off: Media. Next try at 21:42"));
 
         t.Music.Find("kitchen");
         t.Time.Now += AppViewModel.RetryEvery;
         t.App.Tick();
-        await t.Ui.UntilAsync(() => Has("Music", "Connected in") && !t.App.Music.IsFailed);
-        Assert.True(Has("App", "Trying again: Music"));
+        await t.Ui.UntilAsync(() => Has("Media", "Connected in") && !t.App.Music.IsFailed);
+        Assert.True(Has("App", "Trying again: Media"));
     }
 
     [Fact]

@@ -15,7 +15,7 @@ public sealed record TourStep(int Number, string Title, string Detail, TourTarge
         ("These controls change every light", TourTarget.Room),
         ("Swipe to see the other screens", TourTarget.Pager),
         ("See the weather today and this week", TourTarget.Weather),
-        ("Control the music already playing", TourTarget.Music),
+        ("Control the media already playing", TourTarget.Music),
         ("Check Wi-Fi, battery and settings", TourTarget.System),
         ("Tap the pencil to change Home", TourTarget.Pencil));
 

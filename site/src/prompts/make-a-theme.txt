@@ -1,4 +1,4 @@
-Make a Lumen theme with me. Lumen is a Windows wall panel app for lights, weather and music. A theme is a folder with a theme.json file, plus optional pictures and fonts. I can't code, so you write the file and I tell you what I like.
+Make a Lumen theme with me. Lumen is a Windows wall panel app for lights, weather and media. A theme is a folder with a theme.json file, plus optional pictures and fonts. I can't code, so you write the file and I tell you what I like.
 
 Read this guide before you start: {{page}}
 The page "Every theme setting" lists all of them, and the template is a download on this page.

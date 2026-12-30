@@ -307,7 +307,7 @@ internal sealed class MdnsSpeakerDiscovery : ISpeakerDiscovery
             try
             {
                 var result = await client.ReceiveAsync(ct).ConfigureAwait(false);
-                if (Interlocked.Exchange(ref _troubled, 0) == 1) Log.Info("Music", "Speaker search is working again");
+                if (Interlocked.Exchange(ref _troubled, 0) == 1) Log.Info("Media", "Speaker search is working again");
                 var parsed = MdnsPacket.TryParseResponse(result.Buffer);
                 if (parsed is null)
                 {
@@ -382,7 +382,7 @@ internal sealed class MdnsSpeakerDiscovery : ISpeakerDiscovery
     /// <summary>Logs the first of a run of problems only.</summary>
     private void Trouble(string what, Exception e)
     {
-        if (Interlocked.Exchange(ref _troubled, 1) == 0) Log.Warning("Music", what, e);
+        if (Interlocked.Exchange(ref _troubled, 1) == 0) Log.Warning("Media", what, e);
     }
 
     public async ValueTask DisposeAsync()

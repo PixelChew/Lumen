@@ -19,7 +19,7 @@ public class ScreenTests
         Assert.Equal(screens, t.App.ScreenCount);
         Assert.Equal(lights, t.Tiles.Count());
         Assert.All(t.App.Screens.OfType<TilesScreenViewModel>(), s => Assert.InRange(s.Tiles.Count, 0, 6));
-        Assert.Equal(["Routines", "Music", "Weather", "Movies & TV", "System"], t.App.Screens.TakeLast(5).Select(s => s.Title));
+        Assert.Equal(["Routines", "Media", "Weather", "Movies & TV", "System"], t.App.Screens.TakeLast(5).Select(s => s.Title));
     }
 
     [Theory]
@@ -286,12 +286,12 @@ public class ScreenTests
     {
         await using var t = await TestApp.WithLightsAsync(8);
         string[] Titles() => [.. t.App.Screens.Select(s => s.Title)];
-        Assert.Equal(["Home", "Lights", "Routines", "Music", "Weather", "Movies & TV", "System"], Titles());
+        Assert.Equal(["Home", "Lights", "Routines", "Media", "Weather", "Movies & TV", "System"], Titles());
 
         t.App.KeepPageOrder([AppPage.Weather, AppPage.Home, AppPage.Routines, AppPage.Movies, AppPage.System, AppPage.Music]);
-        Assert.Equal(["Weather", "Home", "Lights", "Routines", "Movies & TV", "System", "Music"], Titles());
+        Assert.Equal(["Weather", "Home", "Lights", "Routines", "Movies & TV", "System", "Media"], Titles());
         Assert.Equal("Home", t.App.Screen.Title);
-        Assert.Equal("Weather, Home, Routines, Movies & TV, System, Music", t.App.PagesText);
+        Assert.Equal("Weather, Home, Routines, Movies & TV, System, Media", t.App.PagesText);
         await t.Ui.UntilAsync(() => t.Settings.Saved.PageOrder.Count == 6);
     }
 
@@ -306,7 +306,7 @@ public class ScreenTests
         t.App.OpenPage(AppPage.Weather);
         Assert.Equal("Weather", t.App.Screen.Title);
         t.App.OpenPage(AppPage.Music);
-        Assert.Equal("Music", t.App.Screen.Title);
+        Assert.Equal("Media", t.App.Screen.Title);
         t.App.StartEditing();
         t.App.OpenPage(AppPage.Weather);
         Assert.Equal("Home", t.App.Screen.Title);

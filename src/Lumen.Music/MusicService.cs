@@ -6,7 +6,7 @@ using Lumen.Core;
 namespace Lumen.Music;
 
 /// <summary>
-/// Discovers Google Cast speakers via mDNS and controls YouTube Music sessions that are
+/// Discovers Google Cast speakers via mDNS and controls Cast media sessions that are
 /// already playing. Never sends LAUNCH, LOAD, or STOP.
 /// </summary>
 public sealed class MusicService : IMusicService
@@ -62,7 +62,7 @@ public sealed class MusicService : IMusicService
         _discovery.SpeakersChanged += OnDiscoverySpeakersChanged;
         if (autoStartDiscovery)
         {
-            Log.Info("Music", "Looking for speakers");
+            Log.Info("Media", "Looking for speakers");
             _discovery.Start();
         }
     }
@@ -245,11 +245,11 @@ public sealed class MusicService : IMusicService
         {
             foreach (var speaker in now)
             {
-                if (_seen.TryAdd(speaker.Id, speaker.Name)) Log.Info("Music", $"Found speaker {speaker.Name}");
+                if (_seen.TryAdd(speaker.Id, speaker.Name)) Log.Info("Media", $"Found speaker {speaker.Name}");
             }
             foreach (var gone in _seen.Keys.Where(id => !now.Any(s => s.Id == id)).ToList())
             {
-                Log.Warning("Music", $"Lost speaker {_seen[gone]}");
+                Log.Warning("Media", $"Lost speaker {_seen[gone]}");
                 _seen.Remove(gone);
             }
         }
@@ -314,10 +314,10 @@ public sealed class MusicService : IMusicService
                     ? _options.InitialReconnectDelay
                     : TimeSpan.FromMilliseconds(10);
 
-                Log.Info("Music", tries == 0 ? $"Connected to {speaker.Name}" : $"Connected to {speaker.Name} after {tries} more tries");
+                Log.Info("Media", tries == 0 ? $"Connected to {speaker.Name}" : $"Connected to {speaker.Name} after {tries} more tries");
                 tries = 0;
                 await RunConnectedSessionAsync(connection, ct).ConfigureAwait(false);
-                if (!ct.IsCancellationRequested) Log.Warning("Music", $"The connection to {speaker.Name} ended");
+                if (!ct.IsCancellationRequested) Log.Warning("Media", $"The connection to {speaker.Name} ended");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -328,7 +328,7 @@ public sealed class MusicService : IMusicService
                 // Connection failed or dropped; fall through to backoff and reconnect.
                 if (!ct.IsCancellationRequested)
                 {
-                    Log.Warning("Music", connection is null ? $"Could not connect to {speaker.Name}" : $"Lost the connection to {speaker.Name}",
+                    Log.Warning("Media", connection is null ? $"Could not connect to {speaker.Name}" : $"Lost the connection to {speaker.Name}",
                         e is OperationCanceledException ? null : e);
                 }
             }
@@ -355,7 +355,7 @@ public sealed class MusicService : IMusicService
 
             tries++;
             var seconds = reconnectDelay.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture);
-            Log.Info("Music", $"Trying again in {seconds} s");
+            Log.Info("Media", $"Trying again in {seconds} s");
 
             try
             {
@@ -483,7 +483,7 @@ public sealed class MusicService : IMusicService
             }
             catch (Exception e)
             {
-                if (!ct.IsCancellationRequested) Log.Warning("Music", "Could not check on the speaker", e);
+                if (!ct.IsCancellationRequested) Log.Warning("Media", "Could not check on the speaker", e);
                 await connCts.CancelAsync().ConfigureAwait(false);
                 return;
             }
@@ -500,7 +500,7 @@ public sealed class MusicService : IMusicService
             // If nothing arrived since PING was sent, assume the connection is dead.
             if (getLastActivityTicks() < pingSentTicks)
             {
-                Log.Warning("Music", "The speaker stopped answering");
+                Log.Warning("Media", "The speaker stopped answering");
                 await connCts.CancelAsync().ConfigureAwait(false);
                 return;
             }
@@ -619,6 +619,7 @@ public sealed class MusicService : IMusicService
         }
 
         string? transportToJoin = null;
+        string? joinedAppName = null;
         var shouldClearPlayback = false;
         var left = false;
         NowPlaying? volumeUpdatedNowPlaying = null;
@@ -642,15 +643,16 @@ public sealed class MusicService : IMusicService
                 }
             }
 
-            var ytmApp = FindRunningYouTubeMusicApp(status.Applications);
-            if (ytmApp is not null && !string.IsNullOrWhiteSpace(ytmApp.TransportId))
+            var mediaApp = FindRunningMediaApp(status.Applications);
+            if (mediaApp is not null && !string.IsNullOrWhiteSpace(mediaApp.TransportId))
             {
-                if (!string.Equals(_activeTransportId, ytmApp.TransportId, StringComparison.Ordinal))
+                if (!string.Equals(_activeTransportId, mediaApp.TransportId, StringComparison.Ordinal))
                 {
-                    _activeTransportId = ytmApp.TransportId;
+                    _activeTransportId = mediaApp.TransportId;
                     _mediaSessionId = null;
                     _lastMedia = null;
-                    transportToJoin = ytmApp.TransportId;
+                    transportToJoin = mediaApp.TransportId;
+                    joinedAppName = mediaApp.DisplayName;
                 }
             }
             else
@@ -668,8 +670,13 @@ public sealed class MusicService : IMusicService
             }
         }
 
-        if (left) Log.Info("Music", "YouTube Music stopped on the speaker");
-        if (transportToJoin is not null) Log.Info("Music", "Joining YouTube Music on the speaker");
+        if (left) Log.Info("Media", "Media stopped on the speaker");
+        if (transportToJoin is not null)
+        {
+            Log.Info("Media", string.IsNullOrWhiteSpace(joinedAppName)
+                ? "Joining media on the speaker"
+                : $"Joining {joinedAppName} on the speaker");
+        }
 
         if (shouldClearPlayback)
         {
@@ -682,7 +689,7 @@ public sealed class MusicService : IMusicService
 
         if (transportToJoin is not null)
         {
-            // Join the running YouTube Music session only; never LAUNCH or LOAD.
+            // Join the running Cast media session only; never LAUNCH or LOAD.
             await SendJsonAsync(
                 connection,
                 CastProtocol.NsConnection,
@@ -943,7 +950,7 @@ public sealed class MusicService : IMusicService
 
     private int NextRequestId() => Interlocked.Increment(ref _requestId);
 
-    private static CastApplication? FindRunningYouTubeMusicApp(CastApplication[]? applications)
+    private static CastApplication? FindRunningMediaApp(CastApplication[]? applications)
     {
         if (applications is null || applications.Length == 0)
         {
@@ -952,13 +959,13 @@ public sealed class MusicService : IMusicService
 
         foreach (var app in applications)
         {
-            if (app.IsIdleScreen == true)
+            if (app.IsIdleScreen == true || string.IsNullOrWhiteSpace(app.TransportId))
             {
                 continue;
             }
 
-            if (string.Equals(app.AppId, CastProtocol.YouTubeMusicAppId, StringComparison.OrdinalIgnoreCase) &&
-                !string.IsNullOrWhiteSpace(app.TransportId))
+            if (app.Namespaces is not null &&
+                app.Namespaces.Any(ns => string.Equals(ns.Name, CastProtocol.NsMedia, StringComparison.OrdinalIgnoreCase)))
             {
                 return app;
             }

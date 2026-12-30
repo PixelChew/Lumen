@@ -82,7 +82,7 @@ public partial class App : Application
         Log.Warning("Weather", "Could not get the weather. Trying again in 2 minutes");
         Log.Info("Weather", "Weather fetched after 1 failed try");
         Log.Error("Settings", "Could not save settings");
-        Log.Info("Music", "Speaker chosen: Living room");
+        Log.Info("Media", "Speaker chosen: Living room");
     }
 
     private static string DataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lumen");
