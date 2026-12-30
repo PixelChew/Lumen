@@ -180,7 +180,7 @@
         </Grid>
 
         <!-- Fullscreen Genres page, opened with View genres -->
-        <Grid x:Name="GenresLayer" Padding="328,44,32,0" Visibility="{x:Bind local:Ui.Show(Movies.IsGenresOpen), Mode=OneWay}">
+        <Grid x:Name="GenresLayer" Padding="328,44,32,0" Background="Transparent" ManipulationMode="TranslateX,TranslateY" Visibility="{x:Bind local:Ui.Show(Movies.IsGenresOpen), Mode=OneWay}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -241,7 +241,7 @@
         </Grid>
 
         <!-- Title info, over the list -->
-        <Grid x:Name="ProfileLayer" Visibility="{x:Bind local:Ui.Show(Movies.IsProfileOpen), Mode=OneWay}">
+        <Grid x:Name="ProfileLayer" ManipulationMode="TranslateX,TranslateY" Visibility="{x:Bind local:Ui.Show(Movies.IsProfileOpen), Mode=OneWay}">
             <controls:CoverArt x:Name="ProfileBackdrop" DecodeWidth="1280" />
             <Border>
                 <Border.Background>
@@ -265,12 +265,15 @@
                 </Button>
 
                 <!-- Information and credits -->
-                <StackPanel Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Left" MaxWidth="680" Margin="0,0,0,22" Spacing="8">
-                    <TextBlock x:Name="ProfileTitle" FontSize="52" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
-                    <TextBlock x:Name="ProfileMeta" FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap" />
-                    <TextBlock x:Name="ProfileOverview" Margin="0,4,0,6" FontSize="18" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
-                    <StackPanel x:Name="ProfileCredits" Spacing="5" />
-                </StackPanel>
+                <ScrollViewer x:Name="ProfileScroller" Grid.Row="1" Margin="0,0,0,22" VerticalAlignment="Bottom" HorizontalAlignment="Left" VerticalScrollBarVisibility="Hidden">
+                    <StackPanel MaxWidth="680" Spacing="8">
+                        <TextBlock x:Name="ProfileTitle" FontSize="52" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
+                        <TextBlock x:Name="ProfileMeta" FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="ProfileOverview" Margin="0,4,0,6" FontSize="18" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" IsTextTrimmedChanged="OnOverviewTrimmed" />
+                        <Button x:Name="ProfileMore" Height="44" Padding="20,0" FontSize="16" Content="More" Visibility="Collapsed" Click="OnMore" />
+                        <StackPanel x:Name="ProfileCredits" Spacing="5" />
+                    </StackPanel>
+                </ScrollViewer>
 
                 <!-- Watch on card (full width) -->
                 <Grid Grid.Row="2" Padding="24,18" CornerRadius="{StaticResource CardCornerRadius}"
@@ -281,7 +284,9 @@
                             <ProgressRing Width="18" Height="18" IsActive="{x:Bind Movies.IsLoadingDetails, Mode=OneWay}"
                                           Visibility="{x:Bind local:Ui.Show(Movies.IsLoadingDetails), Mode=OneWay}" />
                         </StackPanel>
-                        <StackPanel x:Name="WatchOnList" Orientation="Horizontal" Spacing="24" />
+                        <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="WatchOnList" Orientation="Horizontal" Spacing="24" />
+                        </ScrollViewer>
                         <TextBlock x:Name="NoWatchOnText" FontSize="16" Foreground="{StaticResource QuietTextBrush}"
                                    Text="Streaming options are not listed for this title." Visibility="Collapsed" />
                     </StackPanel>

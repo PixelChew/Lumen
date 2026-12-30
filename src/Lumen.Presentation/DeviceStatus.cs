@@ -8,7 +8,18 @@ public enum WifiLevel { Disconnected, Weak, Medium, Strong }
 public enum BatteryLevel { None, Normal, Low, VeryLow, Charging }
 
 /// <summary>Battery is 0 to 100, or null when there is no battery.</summary>
-public sealed record DeviceStatus(WifiLevel Wifi, int? Battery, bool IsCharging, string? Network = null);
+public sealed record DeviceStatus(WifiLevel Wifi, int? Battery, bool IsCharging, string? Network = null)
+{
+    /// <summary>Reads the battery flag and percentage that Windows gives in SYSTEM_POWER_STATUS.</summary>
+    public static (int? Battery, bool IsCharging) FromWindowsPower(byte flag, byte percent)
+    {
+        const byte Charging = 8, NoBattery = 128, Unknown = 255;
+        // Unknown has every bit set, so it is not read as either. A percentage over 100 is also unknown.
+        var known = flag != Unknown;
+        if (percent > 100 || (known && (flag & NoBattery) != 0)) return (null, false);
+        return (percent, known && (flag & Charging) != 0);
+    }
+}
 
 public interface IDeviceStatus
 {
@@ -69,7 +80,11 @@ public sealed partial class StatusViewModel : ObservableObject
     {
         var was = _last;
         _last = now;
-        if (was is null) return;
+        if (was is null)
+        {
+            Log.Info("Device", now.Battery is null ? "No battery found" : $"Battery at {now.Battery}%");
+            return;
+        }
         var offline = now.Wifi == WifiLevel.Disconnected;
         if (offline != (was.Wifi == WifiLevel.Disconnected)) Log.Info("Device", offline ? "Wi-Fi disconnected" : "Wi-Fi connected");
         if (now.IsCharging != was.IsCharging) Log.Info("Device", $"{(now.IsCharging ? "Plugged in" : "Unplugged")} at {now.Battery}%");

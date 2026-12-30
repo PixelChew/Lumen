@@ -209,9 +209,9 @@ public sealed partial class Shell : UserControl
 
     private async void OnSuggest(object? sender, EventArgs e)
     {
-        if (_isSuggestOpen || Model.Updates is not { } updates) return;
+        if (_isSuggestOpen) return;
         _isSuggestOpen = true;
-        try { await new SuggestDialog(updates) { XamlRoot = XamlRoot, RequestedTheme = Root.ActualTheme }.ShowAsync(); }
+        try { await new SuggestDialog { XamlRoot = XamlRoot, RequestedTheme = Root.ActualTheme }.ShowAsync(); }
         catch (Exception ex) { Log.Warning("Updates", "Could not show the suggestion box", ex); }
         finally { _isSuggestOpen = false; }
     }

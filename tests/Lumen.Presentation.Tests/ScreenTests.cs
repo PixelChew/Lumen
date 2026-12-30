@@ -233,6 +233,16 @@ public class ScreenTests
         Assert.Equal((level, title, title != ""), (t.App.Status.Battery, t.App.Status.WarningTitle, t.App.Status.HasWarning));
     }
 
+    [Theory]
+    [InlineData(1, 86, 86, false)]
+    [InlineData(0, 50, 50, false)]
+    [InlineData(9, 40, 40, true)]
+    [InlineData(128, 255, null, false)]
+    [InlineData(255, 70, 70, false)]
+    [InlineData(255, 255, null, false)]
+    public void TheBatteryIsReadFromWindows(byte flag, byte percent, int? battery, bool charging) =>
+        Assert.Equal((battery, charging), DeviceStatus.FromWindowsPower(flag, percent));
+
     [Fact]
     public async Task SampleModeMatchesThePictures()
     {

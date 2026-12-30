@@ -25,10 +25,10 @@ internal sealed class SampleSystem : ISystemControls
     public bool StartsWithWindows { get; set; }
 }
 
-/// <summary>Never looks for an update. Any key works except "wrong".</summary>
+/// <summary>Never looks for an update.</summary>
 internal sealed class SampleUpdates(int? percent = null) : IUpdates
 {
-    public string Status { get; private set; } = percent is null ? "Up to date. Checked at 2:05 pm" : $"Building an update, {percent}%";
+    public string Status { get; } = percent is null ? "Up to date. Checked at 2:05 pm" : $"Building an update, {percent}%";
     /// <summary>100 shows the screen that covers everything.</summary>
     public UpdateProgress? Progress { get; } = percent switch
     {
@@ -38,31 +38,13 @@ internal sealed class SampleUpdates(int? percent = null) : IUpdates
         _ => new("Putting the new version together", percent.Value),
     };
     public void CheckNow() => Changed?.Invoke(this, EventArgs.Empty);
-    public bool HasKey { get; private set; } = true;
+    public bool IsAutomatic { get; set; } = true;
     public event EventHandler? Changed;
-
-    public Task<string?> UseKeyAsync(string key, CancellationToken ct = default)
-    {
-        if (key == "wrong") return Task.FromResult<string?>("GitHub did not accept the key");
-        Set(true, "Up to date. Checked at 2:05 pm");
-        return Task.FromResult<string?>(null);
-    }
-
-    public Task<string?> SuggestAsync(string heading, string body, CancellationToken ct = default) =>
-        Task.FromResult<string?>(!HasKey ? "Add a GitHub key in Updates first" : null);
-
-    public void RemoveKey() => Set(false, Status);
 
     public bool HasNews { get; private set; } = true;
     public Task<IReadOnlyList<NewsLine>> NewsAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<NewsLine>>(new List<NewsLine> { new("Music", true), new("Tap the album art to fill the screen with it.", false) });
     public void NewsRead() => HasNews = false;
-
-    private void Set(bool hasKey, string status)
-    {
-        (HasKey, Status) = (hasKey, status);
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
 }
 
 /// <summary>Two made up songs. Nothing is sent to a speaker.</summary>

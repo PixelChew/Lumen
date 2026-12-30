@@ -163,15 +163,16 @@ public partial class App : Application
         var source = new GitHubSource(new HttpClient { Timeout = TimeSpan.FromMinutes(5) });
         var updates = Path.Combine(folder, "updates");
         var installer = new DeviceInstaller(source, updates, Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), [.. Environment.GetCommandLineArgs().Skip(1)]);
-        _updater = new Updater(source, installer, secrets, TimeProvider.System, AppInfo.Commit, updates,
+        _updater = new Updater(source, installer, TimeProvider.System, AppInfo.Commit, updates,
             () => _window?.DispatcherQueue.TryEnqueue(() => _ = CloseForUpdateAsync()), AppInfo.Version);
+        var themes = new ThemeStore(Path.Combine(folder, "themes"));
         return new AppServices(_meross.Account, _meross.Bulbs,
             new OpenMeteoWeatherService(web),
             new SettingsStore(folder), new DeviceStatusReader(), TimeProvider.System, _meross.CheckConnection,
             new WindowsPlaces(new OpenMeteoPlaceSearch(web), new PlaceNames(web)), new SystemControls(() => _window?.Close(), () => _ = RestartAsync()), () => new MusicService(), new CoverReader(web), _updater,
-            new BackupService(TimeProvider.System),
+            new BackupService(TimeProvider.System, themes),
             new TmdbPicksService(web, secrets),
-            new ThemeStore(Path.Combine(folder, "themes")));
+            themes);
     }
 
     /// <summary>Wakes once a minute, just after the minute changes.</summary>

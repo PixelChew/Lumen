@@ -223,8 +223,19 @@ public sealed partial class ThemesDialog : ContentDialog
         await _themes.ExportStarterAsync(path);
     }
 
+    private string _removing = "";
+
+    // What the question names is what goes, even if the theme in use changes meanwhile.
+    private void OnRemoveOpening(object? sender, object e)
+    {
+        _removing = _themes.ActiveId;
+        var name = _themes.Available.FirstOrDefault(t => string.Equals(t.Id, _removing, StringComparison.OrdinalIgnoreCase))?.Name;
+        RemoveQuestion.Text = $"Remove {name ?? "this theme"}?";
+    }
+
     private async void OnRemove(object sender, RoutedEventArgs e)
     {
-        await _themes.DeleteAsync(_themes.ActiveId);
+        RemoveFlyout.Hide();
+        await _themes.DeleteAsync(_removing);
     }
 }

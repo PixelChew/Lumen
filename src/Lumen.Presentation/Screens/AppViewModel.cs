@@ -533,7 +533,7 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
     private void OpenSetup(SetupReason reason)
     {
         Setup?.Close();
-        Setup = new SetupViewModel(reason, _services, _ui, _lights, _settings, FinishSetup);
+        Setup = new SetupViewModel(reason, _services, _ui, _lights, _settings, FinishSetup, HasBackup ? path => RestoreBackupAsync(path) : null);
     }
 
     private void CloseSetup()

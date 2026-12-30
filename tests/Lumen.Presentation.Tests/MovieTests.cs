@@ -73,6 +73,27 @@ public class MovieTests
         Assert.NotNull(t.App.Movies.Hero);
     }
 
+    // A screen made again reads these back, so the search can still be cleared.
+    [Fact]
+    public async Task TheSearchAndKindAreStillThereAfterLeavingThePage()
+    {
+        await using var t = await TestApp.WithLightsAsync(4);
+        await t.App.Movies.UseKeyAsync("key");
+        await t.Ui.UntilAsync(() => t.App.Movies.Picks.Count == 8);
+        t.App.Movies.Filter = MediaFilter.Movies;
+        t.App.Movies.Search("Orbit");
+        await t.Ui.UntilAsync(() => t.App.Movies.Picks.Any(p => p.Title == "Found: Orbit"));
+
+        t.App.OpenPage(AppPage.Weather);
+        t.App.OpenPage(AppPage.Movies);
+        Assert.Equal("Orbit", t.App.Movies.SearchQuery);
+        Assert.Equal(MediaFilter.Movies, t.App.Movies.Filter);
+
+        t.App.Movies.Search("");
+        await t.Ui.UntilAsync(() => t.App.Movies.Hero is not null);
+        Assert.Equal(4, t.App.Movies.Picks.Count);
+    }
+
     [Fact]
     public async Task OpeningATitleLoadsItsProfileAndMarksUserServices()
     {

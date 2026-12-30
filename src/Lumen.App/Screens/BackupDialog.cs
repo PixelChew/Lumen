@@ -39,7 +39,7 @@ public sealed partial class BackupDialog : ContentDialog
             FontSize = 16,
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)Application.Current.Resources["QuietTextBrush"],
-            Text = "Includes lights, groups, colours, weather, speaker and page order. Passwords and keys are excluded.",
+            Text = "Includes lights, groups, routines, colours, themes, weather, streaming services, speaker and page order. Passwords, keys and sign-ins are not included.",
         };
 
         _saveButton = new Button
@@ -168,30 +168,19 @@ public sealed partial class BackupDialog : ContentDialog
         SetBusy(true);
         try
         {
-            // WinRT FileOpenPicker requires the main window handle.
-            var picker = new FileOpenPicker
-            {
-                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-            };
-            picker.FileTypeFilter.Add(".lumenbackup");
-            if (!InitializePicker(picker))
-            {
-                ShowStatus(InfoBarSeverity.Error, "Couldn't open file picker");
-                return;
-            }
+            if (await PickBackupAsync() is not { } path) return;
 
-            var file = await picker.PickSingleFileAsync();
-            if (file is null) return;
-
-            var (preview, error) = await _app.InspectBackupAsync(file.Path);
+            var (preview, error) = await _app.InspectBackupAsync(path);
             if (error is not null || preview is null)
             {
                 ShowStatus(InfoBarSeverity.Error, error ?? "Couldn't read backup");
                 return;
             }
 
-            _pendingRestorePath = file.Path;
-            _confirmText.Text = $"{preview.Summary}. This will replace your current settings.";
+            _pendingRestorePath = path;
+            _confirmText.Text = preview.ThemeCount > 0
+                ? $"{preview.Summary}. This will replace your current settings and any matching themes."
+                : $"{preview.Summary}. This will replace your current settings.";
             _confirmPanel.Visibility = Visibility.Visible;
             _status.IsOpen = false;
         }
@@ -204,6 +193,19 @@ public sealed partial class BackupDialog : ContentDialog
         {
             SetBusy(false);
         }
+    }
+
+    /// <summary>Null when nothing was picked.</summary>
+    internal static async Task<string?> PickBackupAsync()
+    {
+        // WinRT FileOpenPicker requires the main window handle.
+        var picker = new FileOpenPicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+        };
+        picker.FileTypeFilter.Add(".lumenbackup");
+        if (!InitializePicker(picker)) return null;
+        return (await picker.PickSingleFileAsync())?.Path;
     }
 
     private async void OnConfirmRestore(object sender, RoutedEventArgs e)

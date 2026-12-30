@@ -20,14 +20,11 @@ public interface IUpdates
     /// <summary>Looks for a new version now, without waiting for the next check.</summary>
     void CheckNow();
 
-    /// <summary>A key is only needed to send suggestions.</summary>
-    bool HasKey { get; }
+    /// <summary>On unless turned off. Off means nothing is downloaded or installed until Check now. Kept between restarts.</summary>
+    bool IsAutomatic { get; set; }
 
     /// <summary>May be raised on any thread.</summary>
     event EventHandler? Changed;
-
-    /// <summary>Tries a GitHub key and keeps it if it works. Returns what went wrong, or null.</summary>
-    Task<string?> UseKeyAsync(string key, CancellationToken ct = default);
 
     /// <summary>This version has notes that have not been read yet.</summary>
     bool HasNews { get; }
@@ -37,10 +34,4 @@ public interface IUpdates
 
     /// <summary>The notes have been seen.</summary>
     void NewsRead();
-
-    /// <summary>Adds an idea for a new feature to the Lumen repo. Returns what went wrong, or null.</summary>
-    Task<string?> SuggestAsync(string heading, string body, CancellationToken ct = default);
-
-    /// <summary>Forgets the key.</summary>
-    void RemoveKey();
 }

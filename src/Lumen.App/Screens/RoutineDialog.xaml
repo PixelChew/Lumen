@@ -86,7 +86,7 @@
                         <TimePicker x:Name="TimeBox" MinHeight="44" ClockIdentifier="12HourClock" AutomationProperties.Name="Time" />
                         <StackPanel x:Name="Days" Orientation="Horizontal" Spacing="8" />
                         <TextBlock FontSize="16" Text="{x:Bind Editor.ScheduleText, Mode=OneWay}" />
-                        <TextBlock FontSize="14" Foreground="{StaticResource QuietTextBrush}" Text="Runs only while the Surface is awake" />
+                        <TextBlock FontSize="14" Foreground="{StaticResource QuietTextBrush}" Text="Runs only while the device is awake" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

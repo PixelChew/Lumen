@@ -14,9 +14,9 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <PublishAot>true</PublishAot>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <!-- What the starting screen and settings show. -->
-    <InformationalVersion>1.1.2 Production</InformationalVersion>
+    <InformationalVersion>1.1.3 Production</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Without this the lists handed to WinUI controls are not prepared, and Lumen closes as it opens. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -42,4 +42,12 @@
     <ProjectReference Include="../Lumen.Services/Lumen.Services.csproj" />
     <ProjectReference Include="../Lumen.Presentation/Lumen.Presentation.csproj" />
   </ItemGroup>
+  <!-- The Windows App SDK brings a folder for every language it has. Lumen is in English only. -->
+  <Target Name="RemoveUnusedLanguages" AfterTargets="Publish">
+    <ItemGroup>
+      <_UnusedLanguageFile Include="$(PublishDir)**\*.mui" />
+      <_UnusedLanguageFile Remove="$(PublishDir)en-us\*.mui;$(PublishDir)en-GB\*.mui" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_UnusedLanguageFile->'%(RootDir)%(Directory)'->Distinct())" />
+  </Target>
 </Project>
