@@ -1,0 +1,50 @@
+<UserControl
+    x:Class="Lumen.App.Controls.StatusStrip"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <Grid Height="48">
+        <StackPanel Margin="16,0,0,0" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="16">
+            <FontIcon FontSize="16" Glyph="&#xEA80;" />
+            <TextBlock VerticalAlignment="Center" FontSize="12" Text="Lumen" />
+        </StackPanel>
+        <StackPanel Margin="0,0,20,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Grid Width="20" Margin="0,0,14,0">
+                <!-- Faint full bars, with the bars in use on top. -->
+                <FontIcon FontSize="16" Glyph="&#xE701;" Opacity="0.35" />
+                <FontIcon FontSize="16" Glyph="{x:Bind local:Ui.WifiGlyph(Status.Wifi), Mode=OneWay}" />
+                <Line X1="3" Y1="2" X2="17" Y2="16" Width="20" Height="18" Stroke="{StaticResource DangerTextBrush}" StrokeThickness="2"
+                      Visibility="{x:Bind local:Ui.IsDisconnected(Status.Wifi), Mode=OneWay}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Visibility="{x:Bind local:Ui.HasBattery(Status.Battery), Mode=OneWay}">
+                <FontIcon FontSize="12" Glyph="&#xE945;" Foreground="{StaticResource PositiveTextBrush}"
+                          Visibility="{x:Bind local:Ui.IsCharging(Status.Battery), Mode=OneWay}" />
+                <Grid Margin="0,0,7,0">
+                    <FontIcon FontSize="22" Glyph="{x:Bind local:Ui.BatteryGlyph(Status.BatteryPercent), Mode=OneWay}"
+                              Foreground="{x:Bind local:Ui.BatteryFill(Status.Battery), Mode=OneWay}" />
+                    <FontIcon FontSize="22" Glyph="&#xE850;" Foreground="{x:Bind local:Ui.BatteryText(Status.Battery), Mode=OneWay}" />
+                </Grid>
+                <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Text="{x:Bind Status.BatteryText, Mode=OneWay}"
+                           Foreground="{x:Bind local:Ui.BatteryText(Status.Battery), Mode=OneWay}" />
+            </StackPanel>
+            <Button x:Name="Suggest" Width="40" Height="40" Padding="0" Style="{StaticResource SubtleButtonStyle}"
+                    AutomationProperties.Name="Suggest a feature" Click="OnSuggest">
+                <FontIcon FontSize="16" Glyph="&#xED15;" />
+            </Button>
+            <Button x:Name="News" Width="40" Height="40" Padding="0" Style="{StaticResource SubtleButtonStyle}" Visibility="Collapsed"
+                    AutomationProperties.Name="What's new" Click="OnNews">
+                <Grid Width="22" Height="20">
+                    <FontIcon FontSize="16" Glyph="&#xE789;" />
+                    <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="#FCE100" />
+                </Grid>
+            </Button>
+            <Button Width="40" Height="40" Padding="0" Style="{StaticResource SubtleButtonStyle}"
+                    AutomationProperties.Name="System" Click="OnSystem">
+                <FontIcon FontSize="16" Glyph="&#xE713;" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,63 @@
+<ContentDialog
+    x:Class="Lumen.App.Screens.ChooseLightsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens"
+    AutomationProperties.Name="Select pinned lights" CloseButtonText="Cancel" DefaultButton="Primary" PrimaryButtonText="Save"
+    Style="{StaticResource DefaultContentDialogStyle}">
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">760</x:Double>
+    </ContentDialog.Resources>
+
+    <Grid Width="704" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock FontSize="24" FontWeight="SemiBold" Text="Select pinned lights" />
+            <TextBlock FontSize="14" Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind Choose.Count, Mode=OneWay}" />
+        </StackPanel>
+        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Spacing="4">
+            <Button Width="40" Height="40" Padding="0" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Undo"
+                    IsEnabled="{x:Bind Choose.CanUndo, Mode=OneWay}" Click="{x:Bind Choose.Undo}">
+                <FontIcon FontSize="16" Glyph="&#xE7A7;" />
+            </Button>
+            <Button Width="40" Height="40" Padding="0" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Redo"
+                    IsEnabled="{x:Bind Choose.CanRedo, Mode=OneWay}" Click="{x:Bind Choose.Redo}">
+                <FontIcon FontSize="16" Glyph="&#xE7A6;" />
+            </Button>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" MaxHeight="378">
+            <ItemsRepeater ItemsSource="{x:Bind local:Ui.Choices(Choose.Choices)}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout MaximumRowsOrColumns="2" MinItemWidth="344" MinItemHeight="66" MinColumnSpacing="16" MinRowSpacing="12" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LightChoice">
+                        <Border Background="#0FFFFFFF" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6">
+                            <!-- Turned around so the native box sits on the right and the whole card takes the tap. -->
+                            <CheckBox Padding="12,0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                      VerticalContentAlignment="Center" FlowDirection="RightToLeft" Margin="0,0,14,0"
+                                      AutomationProperties.Name="{x:Bind Tile.Name}" IsEnabled="{x:Bind CanChange, Mode=OneWay}"
+                                      IsChecked="{x:Bind IsPinned, Mode=OneWay}" Click="OnCheck" Tag="{x:Bind}">
+                                <Grid FlowDirection="LeftToRight" ColumnSpacing="14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <controls:LightIcon Width="36" Height="36" GlyphSize="18" Look="{x:Bind Tile.Icon, Mode=OneWay}" />
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" Text="{x:Bind Tile.Name}" />
+                                </Grid>
+                            </CheckBox>
+                        </Border>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+    </Grid>
+</ContentDialog>

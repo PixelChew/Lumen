@@ -1,0 +1,45 @@
+<UserControl
+    x:Class="Lumen.App.Screens.HomeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <Grid Padding="328,0,32,33">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="139" />
+            <RowDefinition Height="40" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Margin="-3,44,0,0" FontSize="{x:Bind GreetingSize(Home.Greeting, Home.IsEditing), Mode=OneWay}" Style="{StaticResource ScreenTitleStyle}" Text="{x:Bind Home.Greeting, Mode=OneWay}" />
+        <TextBlock Grid.Row="1" FontSize="18" Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind Home.TimeAndDate, Mode=OneWay}" />
+
+        <InfoBar Grid.Row="2" Margin="0,0,0,18" IsClosable="False" IsOpen="{x:Bind Home.Status.HasWarning, Mode=OneWay}"
+                 Visibility="{x:Bind local:Ui.Show(Home.Status.HasWarning), Mode=OneWay}"
+                 RequestedTheme="{x:Bind local:Ui.WarningTheme(Home.Status.Battery), Mode=OneWay}"
+                 Severity="{x:Bind local:Ui.Severity(Home.Status.Battery), Mode=OneWay}"
+                 Title="{x:Bind Home.Status.WarningTitle, Mode=OneWay}" Message="{x:Bind Home.Status.WarningDetail, Mode=OneWay}">
+            <InfoBar.Resources>
+                <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#F5CC38" />
+                <SolidColorBrush x:Key="InfoBarWarningSeverityIconBackground" Color="#1A1A1A" />
+                <SolidColorBrush x:Key="InfoBarWarningSeverityIconForeground" Color="#F5CC38" />
+                <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#C02720" />
+                <SolidColorBrush x:Key="InfoBarErrorSeverityIconBackground" Color="White" />
+                <SolidColorBrush x:Key="InfoBarErrorSeverityIconForeground" Color="#C02720" />
+            </InfoBar.Resources>
+        </InfoBar>
+
+        <Grid x:Name="Row" Grid.Row="3" Margin="0,0,0,17" ColumnSpacing="17" Height="{x:Bind WeatherHeight(Home.Status.HasWarning), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <controls:WeatherWidget x:Name="Weather" />
+            <controls:MusicWidget x:Name="Music" Grid.Column="1" />
+        </Grid>
+        <controls:TileGrid x:Name="Tiles" Grid.Row="4" />
+    </Grid>
+</UserControl>

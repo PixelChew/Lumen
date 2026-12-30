@@ -1,0 +1,55 @@
+<UserControl
+    x:Class="Lumen.App.Controls.LightPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <UserControl.Resources>
+        <!-- Merged rather than used directly, because Windows does not let a theme add its sizes to a dictionary loaded from a file. -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Themes/BrightnessSlider.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Width="294">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="60" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Padding="19,12,9,0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Width="40" Height="40" Margin="-4" Padding="0" CornerRadius="20" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Turn on or off" Click="OnPower">
+                <controls:LightIcon Width="32" Height="32" GlyphSize="16" Look="{x:Bind Tile.Part.Icon, Mode=OneWay}" />
+            </Button>
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" Text="{x:Bind Tile.Name, Mode=OneWay}" />
+            <Button Grid.Column="2" Width="40" Height="40" Padding="0" Style="{StaticResource SubtleButtonStyle}"
+                    AutomationProperties.Name="Close" Click="OnClose">
+                <FontIcon FontSize="14" Glyph="&#xE711;" />
+            </Button>
+        </Grid>
+        <!-- All, then each light in the group. It scrolls sideways when there are many. -->
+        <ScrollViewer x:Name="PartsArea" Grid.Row="1" Margin="8,0" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled"
+                      VerticalScrollBarVisibility="Disabled">
+            <SelectorBar x:Name="PartsBar" HorizontalAlignment="Center" SelectionChanged="OnPart" />
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Height="54" HorizontalAlignment="Center">
+            <FontIcon Height="24" FontSize="18" Glyph="&#xE706;" />
+            <TextBlock Height="30" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="{x:Bind Tile.Part.Controls.LevelText, Mode=OneWay}" />
+        </StackPanel>
+        <Slider Grid.Row="3" Margin="0,3,0,15" Style="{StaticResource BrightnessSliderStyle}" AutomationProperties.Name="Brightness"
+                Value="{x:Bind Tile.Part.Controls.Level, Mode=TwoWay}" />
+        <controls:ColourPicker x:Name="Colours" Grid.Row="4" Margin="0,0,0,14" />
+    </Grid>
+</UserControl>

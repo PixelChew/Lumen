@@ -1,0 +1,89 @@
+<UserControl
+    x:Class="Lumen.App.Screens.WeatherView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <Grid Padding="328,129,32,33" RowSpacing="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="230*" />
+            <RowDefinition Height="152*" />
+            <RowDefinition Height="225*" />
+        </Grid.RowDefinitions>
+        <TextBlock Margin="-3,-85,0,0" Style="{StaticResource ScreenTitleStyle}" Text="Weather" />
+
+        <Grid x:Name="Now" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
+            <controls:WeatherScene x:Name="Scene" />
+            <Grid x:Name="NowForecast" Visibility="{x:Bind local:Ui.Show(Weather.HasForecast), Mode=OneWay}">
+                <StackPanel x:Name="NowRow" Margin="35,0,0,14" VerticalAlignment="Center" Orientation="Horizontal">
+                    <controls:SkyIcon x:Name="NowIcon" Size="56" VerticalAlignment="Center" Sky="{x:Bind Weather.Sky, Mode=OneWay}" IsNight="{x:Bind Weather.IsNight, Mode=OneWay}" />
+                    <TextBlock x:Name="NowTemperature" Margin="25,0,0,0" FontFamily="{StaticResource DisplayFontFamily}" FontSize="72" FontWeight="SemiBold"
+                               Text="{x:Bind Weather.Temperature, Mode=OneWay}" />
+                    <StackPanel Margin="36,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="NowCondition" FontSize="26" FontWeight="SemiBold" Text="{x:Bind Weather.Condition, Mode=OneWay}" />
+                        <TextBlock x:Name="NowHighLow" FontSize="18" Opacity="0.85" Text="{x:Bind Weather.HighLow, Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+                <Grid Width="271" Margin="0,0,31,14" HorizontalAlignment="Right" VerticalAlignment="Center" RowSpacing="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition />
+                        <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="RainLabel" FontSize="18" Opacity="0.9" Text="Rain" />
+                    <TextBlock x:Name="RainValue" HorizontalAlignment="Right" FontSize="18" FontWeight="SemiBold" Text="{x:Bind Weather.Rain, Mode=OneWay}" />
+                    <TextBlock x:Name="WindLabel" Grid.Row="1" FontSize="18" Opacity="0.9" Text="Wind" />
+                    <TextBlock x:Name="WindValue" Grid.Row="1" HorizontalAlignment="Right" FontSize="18" FontWeight="SemiBold" Text="{x:Bind Weather.Wind, Mode=OneWay}" />
+                </Grid>
+            </Grid>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16"
+                        Visibility="{x:Bind local:Ui.Hide(Weather.HasForecast), Mode=OneWay}">
+                <controls:Skeleton Width="420" Height="96" Round="8" IsActive="{x:Bind App.IsWeatherLoading, Mode=OneWay}" />
+                <TextBlock x:Name="EmptyLabel" HorizontalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{x:Bind EmptyText(App.HasPlace, App.IsWeatherFailed), Mode=OneWay}" Visibility="{x:Bind local:Ui.Hide(App.IsWeatherLoading), Mode=OneWay}" />
+                <Button HorizontalAlignment="Center" Height="44" Content="Set location" Click="{x:Bind App.ChangePlace}"
+                        Visibility="{x:Bind local:Ui.Hide(App.HasPlace), Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1"
+              CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind local:Ui.Show(Weather.HasForecast), Mode=OneWay}">
+            <TextBlock Margin="22,13,0,0" FontSize="14" FontWeight="SemiBold" Opacity="0.85" Text="Hourly" />
+            <ItemsRepeater x:Name="HourlyRow" Margin="22,30,22,0" HorizontalAlignment="Center" VerticalAlignment="Center" ItemsSource="{x:Bind local:Ui.Hours(Weather.MoreHours), Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Orientation="Horizontal" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HourViewModel">
+                        <StackPanel Width="124" Spacing="7">
+                            <TextBlock HorizontalAlignment="Center" FontSize="18" Opacity="0.9" Text="{x:Bind Time}" />
+                            <controls:SkyIcon Size="24" HorizontalAlignment="Center" Sky="{x:Bind Sky}" IsNight="{x:Bind IsNight}" />
+                            <TextBlock HorizontalAlignment="Center" FontSize="22" FontWeight="SemiBold" Text="{x:Bind Temperature}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </Grid>
+
+        <Grid Grid.Row="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1"
+              CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind local:Ui.Show(Weather.HasForecast), Mode=OneWay}">
+            <TextBlock Margin="22,13,0,0" FontSize="14" FontWeight="SemiBold" Opacity="0.85" Text="Forecast" />
+            <ItemsRepeater x:Name="DailyRow" Margin="22,30,22,0" HorizontalAlignment="Center" VerticalAlignment="Center" ItemsSource="{x:Bind local:Ui.Days(Weather.Days), Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Orientation="Horizontal" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DayViewModel">
+                        <StackPanel Width="174" Spacing="8">
+                            <TextBlock HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{x:Bind Name}" />
+                            <controls:SkyIcon Size="28" HorizontalAlignment="Center" Sky="{x:Bind Sky}" />
+                            <TextBlock HorizontalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{x:Bind High}" />
+                            <TextBlock HorizontalAlignment="Center" FontSize="18" Opacity="0.85" Text="{x:Bind Low}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </Grid>
+    </Grid>
+</UserControl>

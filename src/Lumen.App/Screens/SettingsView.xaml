@@ -1,0 +1,159 @@
+<UserControl
+    x:Class="Lumen.App.Screens.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <UserControl.Resources>
+        <Style x:Key="RowStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Height" Value="80" />
+            <Setter Property="Padding" Value="20,0,24,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="{StaticResource RowBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
+            <Setter Property="CornerRadius" Value="{StaticResource RowCornerRadius}" />
+        </Style>
+    </UserControl.Resources>
+    <Grid SizeChanged="OnSize">
+        <StackPanel Margin="32,44,0,0" VerticalAlignment="Top" Orientation="Horizontal" Spacing="16">
+            <Button Width="44" Height="44" Margin="0,4,0,0" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="Back" Click="{x:Bind App.CloseSettings}">
+                <FontIcon FontSize="14" Glyph="&#xE72B;" />
+            </Button>
+            <TextBlock Style="{StaticResource ScreenTitleStyle}" Text="Lumen settings" />
+        </StackPanel>
+        <TextBlock Margin="0,74,36,0" HorizontalAlignment="Right" FontSize="18" Opacity="0.8" Text="{x:Bind local:AppInfo.VersionText}" />
+        <ScrollViewer Margin="0,156,0,0">
+            <StackPanel x:Name="Rows" Margin="32,0,32,33" Spacing="9">
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Lights &amp; groups" Click="{x:Bind App.ChangeLights}">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xEA80;" />
+                        <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" Text="Lights &amp; groups" />
+                            <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.LightsText, Mode=OneWay}" />
+                        </StackPanel>
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Expander x:Name="Account" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Meross account">
+                    <Expander.Resources>
+                        <StaticResource x:Key="ExpanderHeaderBackground" ResourceKey="RowBrush" />
+                        <StaticResource x:Key="ExpanderContentBackground" ResourceKey="RowBrush" />
+                        <StaticResource x:Key="ExpanderHeaderBorderBrush" ResourceKey="CardStrokeBrush" />
+                        <StaticResource x:Key="ExpanderContentBorderBrush" ResourceKey="CardStrokeBrush" />
+                    </Expander.Resources>
+                    <Expander.Header>
+                        <Grid x:Name="AccountHeader" Height="78" Margin="4,0,0,0">
+                            <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE77B;" />
+                            <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                                <TextBlock FontSize="20" Text="Meross account" />
+                                <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.AccountText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </Expander.Header>
+                    <Grid Margin="46,-4,6,-4">
+                        <TextBlock VerticalAlignment="Center" FontSize="18" Text="Signed in" />
+                        <Button Height="48" HorizontalAlignment="Right" Padding="24,0" FontSize="18" Content="Sign out" Click="OnSignOut" />
+                    </Grid>
+                </Expander>
+                <Button x:Name="Speaker" Style="{StaticResource RowStyle}" AutomationProperties.Name="Speaker" Click="OnSpeaker">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xEC4F;" />
+                        <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" Text="Speaker" />
+                            <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.Music.SpeakerName, Mode=OneWay}" />
+                        </StackPanel>
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Weather location" Click="{x:Bind App.ChangePlace}">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE706;" />
+                        <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" Text="Weather location" />
+                            <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.PlaceText, Mode=OneWay}" />
+                        </StackPanel>
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Movies &amp; TV" Click="OnMovies">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE8B2;" />
+                        <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" Text="Movies &amp; TV" />
+                            <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.Movies.Status, Mode=OneWay}" />
+                        </StackPanel>
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Page order" Click="OnPages">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE8CB;" />
+                        <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" Text="Page order" />
+                            <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.PagesText, Mode=OneWay}" />
+                        </StackPanel>
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Theme" Click="OnThemes">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE790;" />
+                        <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" Text="Theme" />
+                            <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.ThemeText, Mode=OneWay}" />
+                        </StackPanel>
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Grid Height="80" Padding="20,0,22,0" Background="{StaticResource RowBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="{StaticResource RowCornerRadius}">
+                    <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE708;" />
+                    <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="20" Text="Screen dimming" />
+                        <TextBlock FontSize="16" Opacity="0.8" Text="Panel mode" />
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="12">
+                        <TextBlock VerticalAlignment="Center" FontSize="18" Text="{x:Bind OnOff(App.DimScreen), Mode=OneWay}" />
+                        <ToggleSwitch MinWidth="0" OnContent="" OffContent="" AutomationProperties.Name="Screen dimming" IsOn="{x:Bind App.DimScreen, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+                <Grid Height="80" Padding="20,0,22,0" Background="{StaticResource RowBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="{StaticResource RowCornerRadius}">
+                    <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE7E8;" />
+                    <TextBlock Margin="42,0,0,0" VerticalAlignment="Center" FontSize="20" Text="Start with Windows" />
+                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="12">
+                        <TextBlock VerticalAlignment="Center" FontSize="18" Text="{x:Bind OnOff(App.StartsWithWindows), Mode=OneWay}" />
+                        <ToggleSwitch MinWidth="0" OnContent="" OffContent="" AutomationProperties.Name="Start with Windows" IsOn="{x:Bind App.StartsWithWindows, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Updates" Click="OnUpdates">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE895;" />
+                        <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" Text="Updates" />
+                            <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.UpdatesText, Mode=OneWay}" />
+                        </StackPanel>
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Backup &amp; restore" Click="OnBackup"
+                        Visibility="{x:Bind local:Ui.Show(App.HasBackup)}">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE74E;" />
+                        <TextBlock Margin="42,0,0,0" VerticalAlignment="Center" FontSize="20" Text="Backup &amp; restore" />
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Replay tour" Click="{x:Bind App.StartTour}">
+                    <Grid>
+                        <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE9CE;" />
+                        <TextBlock Margin="42,0,0,0" VerticalAlignment="Center" FontSize="20" Text="Replay tour" />
+                        <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

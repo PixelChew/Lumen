@@ -1,0 +1,116 @@
+<ContentDialog
+    x:Class="Lumen.App.Screens.ThemesDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App.Screens"
+    Title="Themes"
+    AutomationProperties.Name="Themes"
+    CloseButtonText="Close"
+    DefaultButton="Close"
+    Style="{StaticResource DefaultContentDialogStyle}">
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">720</x:Double>
+    </ContentDialog.Resources>
+    <StackPanel Width="640" Spacing="14">
+        <InfoBar x:Name="StatusBar" IsClosable="False" IsOpen="False" Severity="Informational" />
+
+        <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button x:Name="ImportButton" Height="44" Padding="18,0" FontSize="15" Content="Import theme" Click="OnImport" />
+            <Button x:Name="ExportButton" Height="44" Padding="18,0" FontSize="15" Content="Export template" Click="OnExportStarter" />
+            <Button x:Name="RemoveButton" Height="44" Padding="18,0" FontSize="15" Content="Remove" Visibility="Collapsed" Click="OnRemove" />
+        </StackPanel>
+
+        <GridView x:Name="ThemeGrid"
+                  MaxHeight="430"
+                  SelectionMode="None"
+                  IsItemClickEnabled="True"
+                  ItemClick="OnThemeClick"
+                  ItemsSource="{x:Bind Cards}"
+                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                  ScrollViewer.VerticalScrollMode="Enabled"
+                  ScrollViewer.HorizontalScrollMode="Disabled"
+                  AutomationProperties.Name="Available themes">
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="2" />
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
+            <GridView.ItemContainerStyle>
+                <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                    <Setter Property="Margin" Value="0,0,12,12" />
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+            </GridView.ItemContainerStyle>
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="local:ThemeCardItem">
+                    <Border Width="296"
+                            Padding="12"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            Background="{x:Bind FillBrush}"
+                            BorderBrush="{x:Bind OutlineBrush}"
+                            BorderThickness="{x:Bind OutlineThickness}">
+                        <StackPanel Spacing="10">
+                            <!-- Miniature preview built only with standard XAML shapes, or optional author-bundled preview image. -->
+                            <Border Height="88" CornerRadius="6" Background="{x:Bind BackgroundBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1">
+                                <Grid>
+                                    <Grid Padding="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border CornerRadius="4" Background="{x:Bind CardBrush}" Margin="0,0,8,0">
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="5">
+                                                <Ellipse Width="12" Height="12" Fill="{x:Bind AccentBrush}" />
+                                                <Rectangle Width="24" Height="5" RadiusX="2" RadiusY="2" Fill="{x:Bind TextBrush}" Opacity="0.55" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Grid Grid.Column="1" RowSpacing="6" ColumnSpacing="6">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="*" />
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" CornerRadius="4" Background="{x:Bind CardBrush}" Padding="8,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                                                    <Ellipse Width="10" Height="10" Fill="{x:Bind AccentBrush}" />
+                                                    <Rectangle Width="68" Height="6" RadiusX="3" RadiusY="3" Fill="{x:Bind TextBrush}" Opacity="0.8" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Grid.Row="1" CornerRadius="4" Background="{x:Bind CardBrush}" />
+                                            <Border Grid.Row="1" Grid.Column="1" CornerRadius="4" Background="{x:Bind CardBrush}">
+                                                <Rectangle Width="28" Height="5" RadiusX="2" RadiusY="2" Fill="{x:Bind AccentBrush}" />
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                    <Image Source="{x:Bind PreviewImage}" Stretch="UniformToFill" Visibility="{x:Bind PreviewImageVisibility}" />
+                                </Grid>
+                            </Border>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="17" FontWeight="SemiBold" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="13" Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind Meta}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="12" Foreground="{StaticResource QuietTextBrush}" Opacity="0.8" Text="{x:Bind Description}" TextTrimming="CharacterEllipsis" Visibility="{x:Bind DescriptionVisibility}" />
+                                </StackPanel>
+                                <FontIcon Grid.Column="1"
+                                          Margin="8,0,0,0"
+                                          VerticalAlignment="Center"
+                                          FontSize="16"
+                                          Glyph="&#xE73E;"
+                                          Foreground="{x:Bind AccentBrush}"
+                                          Visibility="{x:Bind ActiveVisibility}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+    </StackPanel>
+</ContentDialog>

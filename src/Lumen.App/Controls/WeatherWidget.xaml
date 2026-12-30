@@ -1,0 +1,75 @@
+<UserControl
+    x:Class="Lumen.App.Controls.WeatherWidget"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <Grid x:Name="Card" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
+        <controls:WeatherScene x:Name="Scene" />
+
+        <Grid x:Name="Whole">
+            <StackPanel x:Name="WholeNow" Margin="20,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
+                <controls:SkyIcon x:Name="WholeIcon" Size="36" VerticalAlignment="Center" Sky="{x:Bind Weather.Sky, Mode=OneWay}" IsNight="{x:Bind Weather.IsNight, Mode=OneWay}" />
+                <TextBlock x:Name="WholeTemperature" Margin="17,0,0,0" FontFamily="{StaticResource DisplayFontFamily}" FontSize="68" FontWeight="SemiBold"
+                           Text="{x:Bind Weather.Temperature, Mode=OneWay}" />
+                <StackPanel Margin="21,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="WholeCondition" FontSize="20" FontWeight="SemiBold" Text="{x:Bind Weather.Condition, Mode=OneWay}" />
+                    <TextBlock x:Name="WholeHighLow" FontSize="18" Opacity="0.8" Text="{x:Bind Weather.HighLow, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+            <ItemsRepeater x:Name="WholeHours" Margin="0,0,-23,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           ItemsSource="{x:Bind local:Ui.Hours(Weather.Hours), Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Orientation="Horizontal" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HourViewModel">
+                        <StackPanel Width="127" Spacing="9">
+                            <TextBlock HorizontalAlignment="Center" FontSize="18" Opacity="0.8" Text="{x:Bind Time}" />
+                            <controls:SkyIcon Size="22" HorizontalAlignment="Center" Sky="{x:Bind Sky}" IsNight="{x:Bind IsNight}" />
+                            <TextBlock HorizontalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{x:Bind Temperature}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </Grid>
+
+        <!-- Beside the music. -->
+        <Grid x:Name="Half" Visibility="Collapsed">
+            <StackPanel x:Name="HalfNow" Margin="20,10,0,0" VerticalAlignment="Top" Orientation="Horizontal">
+                <controls:SkyIcon x:Name="HalfIcon" Size="26" VerticalAlignment="Center" Sky="{x:Bind Weather.Sky, Mode=OneWay}" IsNight="{x:Bind Weather.IsNight, Mode=OneWay}" />
+                <TextBlock x:Name="HalfTemperature" Margin="8,0,0,0" FontFamily="{StaticResource DisplayFontFamily}" FontSize="36" FontWeight="SemiBold"
+                           Text="{x:Bind Weather.Temperature, Mode=OneWay}" />
+                <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="HalfCondition" FontSize="18" FontWeight="SemiBold" Text="{x:Bind Weather.Condition, Mode=OneWay}" />
+                    <TextBlock x:Name="HalfHighLow" FontSize="14" Opacity="0.8" Text="{x:Bind Weather.HighLow, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+            <ItemsRepeater x:Name="HalfHours" Margin="0,0,0,10" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                           ItemsSource="{x:Bind local:Ui.Hours(Weather.Hours), Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Orientation="Horizontal" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HourViewModel">
+                        <StackPanel Width="87" Spacing="3">
+                            <TextBlock HorizontalAlignment="Center" FontSize="17" Opacity="0.85" Text="{x:Bind Time}" />
+                            <controls:SkyIcon Size="20" HorizontalAlignment="Center" Sky="{x:Bind Sky}" IsNight="{x:Bind IsNight}" />
+                            <TextBlock HorizontalAlignment="Center" FontSize="22" FontWeight="SemiBold" Text="{x:Bind Temperature}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </Grid>
+
+        <!-- Over the card, so all of it takes the tap. -->
+        <Button x:Name="Open" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" CornerRadius="{StaticResource CardCornerRadius}"
+                Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Open weather" Click="OnOpen" />
+
+        <!-- Edit Home. -->
+        <Rectangle x:Name="Edge" Visibility="Collapsed" Stroke="{StaticResource EditOutlineBrush}" StrokeThickness="1" StrokeDashArray="5,4" RadiusX="8" RadiusY="8" />
+    </Grid>
+</UserControl>

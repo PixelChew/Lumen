@@ -1,0 +1,292 @@
+<UserControl
+    x:Class="Lumen.App.Screens.MoviesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <Grid>
+        <!-- Browse overview screen (Figma 192:1486 + dedicated search row + View genres button) -->
+        <Grid x:Name="BrowseLayer" Padding="328,0,32,0" Visibility="{x:Bind local:Ui.Show(Movies.IsBrowseOpen), Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="126" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Margin="-3,34,0,0" Style="{StaticResource ScreenTitleStyle}" Text="Movies &amp; TV" />
+
+            <!-- Row 1: All/Movies/TV SelectorBar + My services toggle & Choose -->
+            <Grid Grid.Row="1" Margin="0,0,0,10">
+                <SelectorBar x:Name="KindBar" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="OnKindChanged">
+                    <SelectorBarItem x:Name="KindAll" Text="All" IsSelected="True" />
+                    <SelectorBarItem x:Name="KindMovies" Text="Movies" />
+                    <SelectorBarItem x:Name="KindTv" Text="TV" />
+                </SelectorBar>
+
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                    <TextBlock VerticalAlignment="Center" FontSize="16" Text="My services" />
+                    <ToggleSwitch x:Name="MyServicesToggle" MinWidth="0" OnContent="" OffContent=""
+                                  AutomationProperties.Name="My services"
+                                  IsOn="{x:Bind Movies.OnlyMyServices, Mode=TwoWay}" />
+                    <Button Height="44" Padding="20,0" FontSize="16" Content="Choose" Click="OnChooseServices" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Row 2: Dedicated search bar row + View genres button -->
+            <Grid Grid.Row="2" Margin="0,0,0,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <AutoSuggestBox x:Name="SearchBox" VerticalAlignment="Center"
+                                PlaceholderText="Search movies and TV" QueryIcon="Find"
+                                TextChanged="OnSearchTextChanged" QuerySubmitted="OnSearchSubmitted" />
+
+                <Button Grid.Column="1" Height="44" Padding="20,0" FontSize="16"
+                        Content="{x:Bind Movies.GenresButtonText, Mode=OneWay}" Click="OnViewGenres" />
+
+                <Button Grid.Column="2" Height="44" Padding="16,0" FontSize="15" Content="Clear"
+                        Visibility="{x:Bind local:Ui.Show(Movies.HasActiveGenre), Mode=OneWay}" Click="OnClearGenres" />
+            </Grid>
+
+            <!-- Offline cached InfoBar (Figma 193:17306) -->
+            <InfoBar Grid.Row="3" Margin="0,0,0,12" Severity="Warning" IsClosable="False"
+                     Title="No internet" Message="{x:Bind Movies.OfflineBannerText, Mode=OneWay}"
+                     IsOpen="{x:Bind Movies.IsOfflineWithCache, Mode=OneWay}" />
+
+            <!-- Main scrollable list -->
+            <ScrollViewer x:Name="ListScroller" Grid.Row="4" VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                          ViewChanged="OnListScrolled">
+                <StackPanel Spacing="17" Padding="0,0,0,33" SizeChanged="OnListSized">
+                    <!-- No key state -->
+                    <StackPanel Spacing="12" Padding="0,48,0,0" Visibility="{x:Bind local:Ui.Hide(Movies.HasKey), Mode=OneWay}">
+                        <TextBlock FontSize="24" FontWeight="SemiBold" Text="No API key" />
+                        <TextBlock FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap"
+                                   Text="Add a TMDB API key in Lumen settings." />
+                    </StackPanel>
+
+                    <!-- Offline with nothing saved state (Figma 193:18840) -->
+                    <StackPanel Spacing="12" Padding="0,48,0,0" Visibility="{x:Bind local:Ui.Show(Movies.IsOfflineEmpty), Mode=OneWay}">
+                        <TextBlock FontSize="24" FontWeight="SemiBold" Text="No internet" />
+                        <TextBlock FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap"
+                                   Text="Couldn't reach TMDB. Retrying in 30 minutes." />
+                        <Button Height="44" Padding="20,0" Content="Retry" Click="OnRetry" />
+                    </StackPanel>
+
+                    <!-- Loading skeleton (Figma 193:17144) -->
+                    <StackPanel Spacing="17" Visibility="{x:Bind local:Ui.Show(Movies.IsLoading), Mode=OneWay}">
+                        <controls:Skeleton Height="264" Round="8" IsActive="{x:Bind Movies.IsLoading, Mode=OneWay}" />
+                        <Grid ColumnSpacing="17">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <controls:Skeleton Grid.Column="0" Height="255" Round="8" IsActive="{x:Bind Movies.IsLoading, Mode=OneWay}" />
+                            <controls:Skeleton Grid.Column="1" Height="255" Round="8" IsActive="{x:Bind Movies.IsLoading, Mode=OneWay}" />
+                            <controls:Skeleton Grid.Column="2" Height="255" Round="8" IsActive="{x:Bind Movies.IsLoading, Mode=OneWay}" />
+                            <controls:Skeleton Grid.Column="3" Height="255" Round="8" IsActive="{x:Bind Movies.IsLoading, Mode=OneWay}" />
+                            <controls:Skeleton Grid.Column="4" Height="255" Round="8" IsActive="{x:Bind Movies.IsLoading, Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Number 1 this week hero card (Figma 192:1566) -->
+                    <Button x:Name="HeroButton" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
+                            Visibility="Collapsed" Click="OnHeroClick">
+                        <Grid Height="264" CornerRadius="{StaticResource CardCornerRadius}" Background="{StaticResource CardBrush}"
+                              BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1">
+                            <controls:CoverArt x:Name="HeroArt" DecodeWidth="1280" />
+                            <Border CornerRadius="8">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="0.85,0.5">
+                                        <GradientStop Color="#CC000000" Offset="0" />
+                                        <GradientStop Color="#80000000" Offset="0.45" />
+                                        <GradientStop Color="#14000000" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <StackPanel Margin="28,0,28,24" VerticalAlignment="Bottom" Spacing="4">
+                                <TextBlock FontSize="15" Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind Movies.HeroLabel, Mode=OneWay}" />
+                                <TextBlock x:Name="HeroTitle" FontSize="40" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="HeroMeta" FontSize="16" Foreground="{StaticResource QuietTextBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="HeroServices" FontSize="16" Opacity="0.9" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+
+                    <TextBlock FontSize="16" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap"
+                               Text="Couldn't reach TMDB. Only searching this week's titles."
+                               Visibility="{x:Bind local:Ui.Show(Movies.HasSearchFailed), Mode=OneWay}" />
+
+                    <!-- 5-across poster grid -->
+                    <ItemsRepeater x:Name="PosterGrid">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="170" MinItemHeight="255" MinColumnSpacing="17" MinRowSpacing="17" MaximumRowsOrColumns="5" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="core:Pick">
+                                <Button Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Background="Transparent" BorderThickness="0"
+                                        AutomationProperties.Name="{x:Bind Title}" Click="OnPosterClick" Tag="{x:Bind}">
+                                    <Grid CornerRadius="{StaticResource CardCornerRadius}" Background="{StaticResource CardBrush}"
+                                          BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1">
+                                        <controls:CoverArt DecodeWidth="264" Cover="{x:Bind Poster}" />
+                                        <Border VerticalAlignment="Bottom" Padding="10,24,10,10" CornerRadius="0,0,8,8">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#00000000" Offset="0" />
+                                                    <GradientStop Color="#CC000000" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <TextBlock FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="2" Text="{x:Bind Title}" />
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+
+                    <!-- Empty search / filter result -->
+                    <TextBlock FontSize="18" Foreground="{StaticResource QuietTextBrush}"
+                               Text="No matching movies or TV shows."
+                               Visibility="{x:Bind local:Ui.Show(Movies.IsEmpty), Mode=OneWay}" />
+
+                    <!-- More titles are on their way, or could not be fetched -->
+                    <ProgressRing Width="32" Height="32" Margin="0,8" HorizontalAlignment="Center" AutomationProperties.Name="Loading more titles"
+                                  IsActive="{x:Bind Movies.IsLoadingMore, Mode=OneWay}"
+                                  Visibility="{x:Bind local:Ui.Show(Movies.IsLoadingMore), Mode=OneWay}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16"
+                                Visibility="{x:Bind local:Ui.Show(Movies.HasLoadMoreFailed), Mode=OneWay}">
+                        <TextBlock VerticalAlignment="Center" FontSize="16" Foreground="{StaticResource QuietTextBrush}" Text="Couldn't load more titles." />
+                        <Button Height="44" Padding="20,0" FontSize="16" Content="Retry" Click="OnRetryMore" />
+                    </StackPanel>
+
+                    <!-- Attribution footer (Figma 192:2937) -->
+                    <TextBlock FontSize="14" Foreground="{StaticResource QuietTextBrush}"
+                               Text="Film data from TMDB. Streaming data from JustWatch."
+                               Visibility="{x:Bind local:Ui.Show(Movies.HasKey), Mode=OneWay}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Fullscreen Genres page (opened via View genres, NOT in carousel) -->
+        <Grid x:Name="GenresLayer" Padding="328,44,32,0" Visibility="{x:Bind local:Ui.Show(Movies.IsGenresOpen), Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Margin="0,0,0,20">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="16">
+                    <Button Width="44" Height="44" Padding="0" AutomationProperties.Name="Back" Click="OnBackFromGenres">
+                        <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                    </Button>
+                    <TextBlock Style="{StaticResource ScreenTitleStyle}" Text="Genres" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right" VerticalAlignment="Center" Height="44" Padding="20,0" FontSize="16"
+                        Content="Clear filter" Visibility="{x:Bind local:Ui.Show(Movies.HasActiveGenre), Mode=OneWay}" Click="OnClearGenres" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="17" Padding="0,0,0,33">
+                    <TextBlock FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap"
+                               Text="Add a TMDB API key in Lumen settings."
+                               Visibility="{x:Bind local:Ui.Hide(Movies.HasKey), Mode=OneWay}" />
+                    <ItemsRepeater x:Name="GenresGrid">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="288" MinItemHeight="208" MinColumnSpacing="17" MinRowSpacing="17" MaximumRowsOrColumns="3" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GenreCardViewModel">
+                                <Button Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Background="Transparent" BorderThickness="0"
+                                        AutomationProperties.Name="{x:Bind Name}" Click="OnGenreCardClick" Tag="{x:Bind Name}">
+                                    <Grid CornerRadius="{StaticResource CardCornerRadius}" Background="{StaticResource CardBrush}"
+                                          BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1">
+                                        <!-- Example photo for the genre, fading smoothly into the transparent acrylic card colour -->
+                                        <controls:CoverArt DecodeWidth="640" Cover="{x:Bind Picture}" />
+                                        <Border CornerRadius="8">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#00171720" Offset="0" />
+                                                    <GradientStop Color="#44171720" Offset="0.45" />
+                                                    <GradientStop Color="#D81B1B24" Offset="0.82" />
+                                                    <GradientStop Color="#EC1B1B24" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Border CornerRadius="{StaticResource CardCornerRadius}"
+                                                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="2"
+                                                Visibility="{x:Bind local:Ui.Show(IsSelected)}" />
+                                        <TextBlock Margin="20,0,20,18" VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                                                   FontSize="22" FontWeight="Bold" Text="{x:Bind Name}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Title info profile overlay (left-aligned credits, full-width Watch on, no Set the room / progress bar) -->
+        <Grid x:Name="ProfileLayer" Visibility="{x:Bind local:Ui.Show(Movies.IsProfileOpen), Mode=OneWay}">
+            <controls:CoverArt x:Name="ProfileBackdrop" DecodeWidth="1280" />
+            <Border>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#44000000" Offset="0" />
+                        <GradientStop Color="#B8000000" Offset="0.52" />
+                        <GradientStop Color="#E8000000" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <Grid x:Name="ProfileContent" Padding="328,56,32,33">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Button Width="44" Height="44" Padding="0" HorizontalAlignment="Left" AutomationProperties.Name="Back" Click="OnBackFromProfile">
+                    <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                </Button>
+
+                <!-- Left-aligned movie/TV information and credits -->
+                <StackPanel Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Left" MaxWidth="680" Margin="0,0,0,22" Spacing="8">
+                    <TextBlock x:Name="ProfileTitle" FontSize="52" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
+                    <TextBlock x:Name="ProfileMeta" FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ProfileOverview" Margin="0,4,0,6" FontSize="18" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                    <StackPanel x:Name="ProfileCredits" Spacing="5" />
+                </StackPanel>
+
+                <!-- Watch on card (full width) -->
+                <Grid Grid.Row="2" Padding="24,18" CornerRadius="{StaticResource CardCornerRadius}"
+                      Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1">
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock FontSize="16" Foreground="{StaticResource QuietTextBrush}" Text="Watch on" VerticalAlignment="Center" />
+                            <ProgressRing Width="18" Height="18" IsActive="{x:Bind Movies.IsLoadingDetails, Mode=OneWay}"
+                                          Visibility="{x:Bind local:Ui.Show(Movies.IsLoadingDetails), Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel x:Name="WatchOnList" Orientation="Horizontal" Spacing="24" />
+                        <TextBlock x:Name="NoWatchOnText" FontSize="16" Foreground="{StaticResource QuietTextBrush}"
+                                   Text="Streaming options are not listed for this title." Visibility="Collapsed" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

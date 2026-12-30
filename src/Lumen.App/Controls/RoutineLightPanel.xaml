@@ -1,0 +1,36 @@
+<UserControl
+    x:Class="Lumen.App.Controls.RoutineLightPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lumen.App.Controls">
+    <UserControl.Resources>
+        <ResourceDictionary Source="ms-appx:///Themes/BrightnessSlider.xaml" />
+    </UserControl.Resources>
+
+    <StackPanel x:Name="Body" Spacing="4" Visibility="Collapsed">
+        <Grid Height="44" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                       Text="{x:Bind Light.Name, Mode=OneWay}" />
+            <ToggleSwitch x:Name="Power" Grid.Column="1" MinWidth="0" MinHeight="44" VerticalAlignment="Center" OnContent="On" OffContent="Off"
+                          AutomationProperties.Name="Light on or off" IsOn="{x:Bind Light.Controls.IsOn, Mode=OneWay}" Toggled="OnPower" />
+        </Grid>
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="44" />
+            </Grid.ColumnDefinitions>
+            <FontIcon VerticalAlignment="Center" FontSize="18" Glyph="&#xE706;" />
+            <Slider Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                    Style="{StaticResource BrightnessSliderStyle}" AutomationProperties.Name="Brightness"
+                    Value="{x:Bind Light.Controls.Level, Mode=TwoWay}" />
+            <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"
+                       Text="{x:Bind Light.Controls.LevelText, Mode=OneWay}" />
+        </Grid>
+        <controls:ColourPicker x:Name="Colours" />
+    </StackPanel>
+</UserControl>

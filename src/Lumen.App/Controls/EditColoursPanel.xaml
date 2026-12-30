@@ -1,0 +1,68 @@
+<UserControl
+    x:Class="Lumen.App.Controls.EditColoursPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <UserControl.Resources>
+        <Style x:Key="SwatchItem" TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="30" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Height="302" Padding="22,16,22,14" Background="{StaticResource PanelBackgroundBrush}" BorderBrush="{StaticResource PanelStrokeBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="346" />
+            <ColumnDefinition Width="454" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Grid.ColumnSpan="3" VerticalAlignment="Center" FontSize="22" FontWeight="SemiBold" Text="Edit colours" />
+        <StackPanel Grid.ColumnSpan="3" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+            <Button Width="44" Height="44" Padding="0" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Undo colour"
+                    IsEnabled="{x:Bind Edit.CanUndo, Mode=OneWay}" Click="{x:Bind Edit.Undo}">
+                <FontIcon FontSize="16" Glyph="&#xE7A7;" />
+            </Button>
+            <Button Width="44" Height="44" Padding="0" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Redo colour"
+                    IsEnabled="{x:Bind Edit.CanRedo, Mode=OneWay}" Click="{x:Bind Edit.Redo}">
+                <FontIcon FontSize="16" Glyph="&#xE7A6;" />
+            </Button>
+            <Button Width="108" Height="44" Margin="8,0,0,0" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="Done" Click="OnDone" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,14,0,0">
+            <TextBlock FontSize="14" FontWeight="SemiBold" Text="Your 5 colours" />
+            <GridView x:Name="Yours" Margin="-6,10,0,0" ItemContainerStyle="{StaticResource SwatchItem}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnYours"
+                      ScrollViewer.VerticalScrollMode="Disabled" AutomationProperties.Name="Your 5 colours" />
+            <TextBlock x:Name="Hint" Margin="0,10,0,0" FontSize="14" Opacity="0.8" Text="Tap a colour to edit, or drag a preset" />
+        </StackPanel>
+        <Border Grid.Row="1" Margin="0,16,18,4" HorizontalAlignment="Right" Width="1" Background="{StaticResource PanelDividerBrush}" />
+
+        <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,14,0,0">
+            <TextBlock FontSize="14" FontWeight="SemiBold" Text="More colours" />
+            <GridView x:Name="Presets" Width="414" Margin="-10,10,0,0" HorizontalAlignment="Left" ItemContainerStyle="{StaticResource SwatchItem}" SelectionMode="None" IsItemClickEnabled="True"
+                      ItemClick="OnPreset" CanDragItems="True" DragItemsStarting="OnDrag" DragItemsCompleted="OnDragDone" ScrollViewer.VerticalScrollMode="Disabled" AutomationProperties.Name="More colours" />
+        </StackPanel>
+        <Border Grid.Row="1" Grid.Column="1" Margin="0,16,8,4" HorizontalAlignment="Right" Width="1" Background="{StaticResource PanelDividerBrush}" />
+
+        <Grid Grid.Row="1" Grid.Column="2" Margin="12,14,0,0">
+            <TextBlock FontSize="14" FontWeight="SemiBold" Text="Custom colour" />
+            <ColorSpectrum x:Name="Wheel" Width="172" Height="172" MinWidth="0" MinHeight="0" Margin="0,24,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           Shape="Ring" Components="HueSaturation" ColorChanged="OnWheel" />
+            <Slider x:Name="Shade" Height="172" Margin="192,24,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Vertical" Minimum="5" Maximum="100"
+                    IsThumbToolTipEnabled="False" AutomationProperties.Name="Colour brightness" ValueChanged="OnShade" />
+            <StackPanel Margin="262,60,0,0" Spacing="10" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <Ellipse x:Name="Now" Width="56" Height="56" />
+                <TextBlock x:Name="Code" HorizontalAlignment="Center" FontSize="14" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Lumen</AssemblyName>
+    <RootNamespace>Lumen.App</RootNamespace>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <Platforms>x64</Platforms>
+    <Platform>x64</Platform>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <PublishAot>true</PublishAot>
+    <Version>1.1.2</Version>
+    <!-- What the starting screen and settings show. -->
+    <InformationalVersion>1.1.2 Production</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Without this the lists handed to WinUI controls are not prepared, and Lumen closes as it opens. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Code made by the XAML compiler raises warnings we cannot fix. They are still listed. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <!-- Set when the device builds an update, so Lumen knows which version it is. -->
+  <ItemGroup Condition="'$(LumenCommit)' != ''">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Commit</_Parameter1>
+      <_Parameter2>$(LumenCommit)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lumen.Core/Lumen.Core.csproj" />
+    <ProjectReference Include="../Lumen.Meross/Lumen.Meross.csproj" />
+    <ProjectReference Include="../Lumen.Music/Lumen.Music.csproj" />
+    <ProjectReference Include="../Lumen.Services/Lumen.Services.csproj" />
+    <ProjectReference Include="../Lumen.Presentation/Lumen.Presentation.csproj" />
+  </ItemGroup>
+</Project>

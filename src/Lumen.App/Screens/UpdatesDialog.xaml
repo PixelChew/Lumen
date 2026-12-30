@@ -1,0 +1,27 @@
+<ContentDialog
+    x:Class="Lumen.App.Screens.UpdatesDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Updates" AutomationProperties.Name="Updates" CloseButtonText="Close" DefaultButton="Primary" PrimaryButtonText="Save"
+    IsPrimaryButtonEnabled="False" PrimaryButtonClick="OnSave" SecondaryButtonClick="OnRemove"
+    Style="{StaticResource DefaultContentDialogStyle}">
+    <StackPanel Width="440" Spacing="16">
+        <Grid x:Name="Now" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="Status" VerticalAlignment="Center" FontSize="18" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <Button x:Name="Check" Grid.Column="1" Height="44" Padding="20,0" FontSize="16" Content="Check now" Click="OnCheck" />
+        </Grid>
+        <StackPanel x:Name="Building" Spacing="10" Visibility="Collapsed">
+            <ProgressBar x:Name="Bar" AutomationProperties.Name="Update progress" />
+            <TextBlock x:Name="Step" FontSize="16" Foreground="{StaticResource QuietTextBrush}" />
+        </StackPanel>
+        <Button x:Name="WhatsNew" Height="44" Padding="20,0" FontSize="16" Content="What's new" Click="OnWhatsNew" Visibility="Collapsed" />
+        <TextBlock FontSize="16" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap"
+                   Text="New releases install automatically from 2 to 5 AM. A GitHub key is only needed to suggest features." />
+        <PasswordBox x:Name="Key" Height="48" Padding="16,10" FontSize="18" AutomationProperties.Name="GitHub key" PlaceholderText="GitHub key" PasswordChanged="OnKeyChanged" />
+        <TextBlock x:Name="Problem" FontSize="16" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+</ContentDialog>

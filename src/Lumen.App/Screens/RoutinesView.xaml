@@ -1,0 +1,86 @@
+<UserControl
+    x:Class="Lumen.App.Screens.RoutinesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <Grid Padding="328,0,32,33">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="139" />
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Margin="-3,44,0,0" Style="{StaticResource ScreenTitleStyle}" Text="Routines" />
+        <TextBlock Grid.Row="1" FontSize="18" Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind Hint(Page.IsEmpty), Mode=OneWay}" />
+
+        <!-- Six fit. More scroll up, so there is no limit. -->
+        <GridView x:Name="List" Grid.Row="2" Margin="0,0,-17,-17" Padding="0" SelectionMode="None" IsItemClickEnabled="True"
+                  ItemsSource="{x:Bind Page.Items, Mode=OneWay}" ItemClick="OnTap" ContextRequested="OnHold" SizeChanged="OnSize" Loaded="OnLoaded"
+                  ScrollViewer.HorizontalScrollMode="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <GridView.Resources>
+                <CornerRadius x:Key="GridViewItemCornerRadius">8</CornerRadius>
+            </GridView.Resources>
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" />
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
+            <GridView.ItemContainerStyle>
+                <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                    <Setter Property="Margin" Value="0,0,17,17" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                </Style>
+            </GridView.ItemContainerStyle>
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="vm:RoutineViewModel">
+                    <Grid AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">
+                        <Grid Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1"
+                              CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind local:Ui.Hide(IsNew)}">
+                            <Grid Width="64" Height="64" Margin="20,20,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                <Ellipse Fill="#2EFFFFFF" />
+                                <FontIcon FontSize="28" Glyph="{x:Bind Glyph, Mode=OneWay}" />
+                            </Grid>
+                            <Button Width="44" Height="44" Margin="0,12,12,0" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Edit routine" Click="OnEdit" Tag="{x:Bind}">
+                                <FontIcon FontSize="16" Glyph="&#xE70F;" />
+                            </Button>
+                            <StackPanel Margin="20,0,20,18" VerticalAlignment="Bottom">
+                                <Border Margin="0,0,0,12" MaxHeight="34">
+                                    <ItemsRepeater ItemsSource="{x:Bind local:Ui.Discs(Discs), Mode=OneWay}">
+                                        <ItemsRepeater.Layout>
+                                            <UniformGridLayout MinItemWidth="14" MinItemHeight="14" MinColumnSpacing="6" MinRowSpacing="6" />
+                                        </ItemsRepeater.Layout>
+                                        <ItemsRepeater.ItemTemplate>
+                                            <DataTemplate x:DataType="lights:LightAppearance">
+                                                <Ellipse Width="14" Height="14" Fill="{x:Bind local:Ui.DiscFill(IsOn, Colour, Strength)}" />
+                                            </DataTemplate>
+                                        </ItemsRepeater.ItemTemplate>
+                                    </ItemsRepeater>
+                                </Border>
+                                <TextBlock FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{x:Bind Name, Mode=OneWay}" />
+                                <TextBlock FontSize="18" Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind Status, Mode=OneWay}"
+                                           Visibility="{x:Bind local:Ui.Hide(HasProblem), Mode=OneWay}" />
+                                <TextBlock FontSize="18" Foreground="{StaticResource WarningTextBrush}" Text="{x:Bind Status, Mode=OneWay}"
+                                           Visibility="{x:Bind local:Ui.Show(HasProblem), Mode=OneWay}" />
+                                <TextBlock FontSize="16" Foreground="{StaticResource QuietTextBrush}" TextTrimming="CharacterEllipsis"
+                                           Text="{x:Bind Schedule, Mode=OneWay}" Visibility="{x:Bind local:SetupUi.HasText(Schedule), Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Visibility="{x:Bind local:Ui.Show(IsNew)}" Opacity="{x:Bind local:Ui.NameOpacity(IsNew, HasProblem), Mode=OneWay}">
+                            <Rectangle Stroke="{StaticResource EditOutlineBrush}" StrokeThickness="1" StrokeDashArray="5,4" RadiusX="8" RadiusY="8" />
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+                                <FontIcon FontSize="28" Glyph="&#xE710;" />
+                                <TextBlock FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{x:Bind Name}" />
+                                <TextBlock FontSize="16" HorizontalAlignment="Center" Foreground="{StaticResource WarningTextBrush}"
+                                           Text="Could not connect" Visibility="{x:Bind local:Ui.Show(HasProblem), Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+    </Grid>
+</UserControl>

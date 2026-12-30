@@ -1,0 +1,22 @@
+<UserControl
+    x:Class="Lumen.App.Screens.UpdatingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{StaticResource WindowBackgroundBrush}">
+        <Grid.Transitions>
+            <TransitionCollection>
+                <EntranceThemeTransition FromVerticalOffset="24" />
+            </TransitionCollection>
+        </Grid.Transitions>
+        <StackPanel Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid Width="96" Height="96" HorizontalAlignment="Center">
+                <Ellipse Fill="#FFA757" />
+                <FontIcon FontSize="40" Glyph="&#xE895;" Foreground="Black" />
+            </Grid>
+            <TextBlock Margin="0,28,0,0" HorizontalAlignment="Center" FontFamily="{StaticResource DisplayFontFamily}" FontSize="40" FontWeight="SemiBold" Text="Updating Lumen..." />
+            <ProgressBar Margin="0,36,0,0" IsIndeterminate="True" AutomationProperties.Name="Updating" />
+            <TextBlock Margin="0,14,0,0" HorizontalAlignment="Center" FontSize="18" Text="Installing update" />
+            <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" HorizontalTextAlignment="Center" FontSize="16" Opacity="0.8" TextWrapping="Wrap" Text="Lumen will restart automatically" />
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,90 @@
+<UserControl
+    x:Class="Lumen.App.Screens.MusicView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <UserControl.Resources>
+        <!-- The sliders here are as thick as the brightness bar. -->
+        <!-- Merged rather than used directly, because Windows does not let a theme add its sizes to a dictionary loaded from a file. -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Themes/BrightnessSlider.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Padding="328,0,32,0">
+        <TextBlock Margin="-3,44,0,0" Style="{StaticResource ScreenTitleStyle}" Text="Music" />
+
+        <Grid x:Name="Playing" Height="440" VerticalAlignment="Center" Margin="0,89,0,0" ColumnSpacing="40" Visibility="{x:Bind local:Ui.Show(Music.HasMusic), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="440" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Background="{StaticResource SubtleFillBrush}" CornerRadius="{StaticResource PillCornerRadius}">
+                <!-- A tap on the cover fills the screen with it. -->
+                <Button Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        BorderThickness="0" CornerRadius="{StaticResource PillCornerRadius}" AutomationProperties.Name="Show album art full screen" Click="OnCover">
+                    <controls:CoverArt x:Name="Art" Cover="{x:Bind Music.Cover, Mode=OneWay}" />
+                </Button>
+            </Border>
+            <!-- A card behind the controls, for themes that ask for one. -->
+            <Grid x:Name="SideCard" Grid.Column="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource CardCornerRadius}" Visibility="Collapsed" />
+            <Grid x:Name="Side" Grid.Column="1">
+                <controls:SpeakerButton Width="260" Margin="0,-4,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <StackPanel x:Name="Song" Margin="0,64,0,0" VerticalAlignment="Top">
+                    <controls:Marquee>
+                        <TextBlock FontFamily="{StaticResource DisplayFontFamily}" FontSize="36" FontWeight="SemiBold" Text="{x:Bind Music.Title, Mode=OneWay}" />
+                    </controls:Marquee>
+                    <controls:Marquee Margin="0,3,0,0">
+                        <TextBlock FontSize="20" Opacity="0.85" Text="{x:Bind Music.Byline, Mode=OneWay}" />
+                    </controls:Marquee>
+                </StackPanel>
+                <Slider x:Name="Seek" Margin="4,154,4,0" VerticalAlignment="Top" CornerRadius="12" AutomationProperties.Name="Position" IsThumbToolTipEnabled="False" StepFrequency="1"
+                        Maximum="{x:Bind Music.Length, Mode=OneWay}" Value="{x:Bind Music.Position, Mode=TwoWay}" />
+                <TextBlock x:Name="SeekAt" Margin="0,206,0,0" FontSize="14" Opacity="0.85" Text="{x:Bind Music.PositionText, Mode=OneWay}" />
+                <TextBlock x:Name="SeekEnd" Margin="0,206,0,0" HorizontalAlignment="Right" FontSize="14" Opacity="0.85" Text="{x:Bind Music.LengthText, Mode=OneWay}" />
+                <StackPanel x:Name="PlayButtons" Margin="0,244,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Orientation="Horizontal" Spacing="32">
+                    <Button Width="80" Height="80" Padding="0" CornerRadius="40" Background="{StaticResource ButtonFillBrush}" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Previous" Click="{x:Bind Music.Previous}">
+                        <FontIcon FontSize="28" Glyph="&#xE892;" />
+                    </Button>
+                    <Button Width="96" Height="96" Padding="0" CornerRadius="48" Style="{StaticResource AccentButtonStyle}" Click="{x:Bind Music.PlayOrPause}"
+                            AutomationProperties.Name="{x:Bind local:MusicUi.PlayName(Music.IsPlaying), Mode=OneWay}">
+                        <FontIcon FontSize="34" Glyph="{x:Bind local:MusicUi.PlayGlyph(Music.IsPlaying), Mode=OneWay}" />
+                    </Button>
+                    <Button Width="80" Height="80" Padding="0" CornerRadius="40" Background="{StaticResource ButtonFillBrush}" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Next" Click="{x:Bind Music.Next}">
+                        <FontIcon FontSize="28" Glyph="&#xE893;" />
+                    </Button>
+                </StackPanel>
+                <Grid x:Name="VolumeRow" Margin="0,374,0,0" VerticalAlignment="Top" ColumnSpacing="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontSize="24" Glyph="&#xE993;" />
+                    <Slider Grid.Column="1" CornerRadius="12" AutomationProperties.Name="Volume" IsThumbToolTipEnabled="False" Value="{x:Bind Music.Volume, Mode=TwoWay}" />
+                    <FontIcon Grid.Column="2" FontSize="24" Glyph="&#xE995;" />
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="Empty" Margin="0,130,0,33" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1"
+              CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind local:Ui.Hide(Music.HasMusic), Mode=OneWay}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid Width="76" Height="76" HorizontalAlignment="Center">
+                    <Ellipse Fill="{StaticResource SubtleFillBrush}" />
+                    <FontIcon FontSize="28" Glyph="&#xEC4F;" />
+                </Grid>
+                <TextBlock Margin="0,20,0,0" HorizontalAlignment="Center" FontSize="26" FontWeight="SemiBold" Text="{x:Bind EmptyTitle(Music.IsFailed), Mode=OneWay}" />
+                <TextBlock Margin="0,6,0,20" HorizontalAlignment="Center" FontSize="18" Opacity="0.85" Text="{x:Bind EmptyDetail(Music.IsFailed), Mode=OneWay}" />
+                <controls:SpeakerButton Width="260" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

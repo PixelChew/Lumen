@@ -1,0 +1,71 @@
+<UserControl
+    x:Class="Lumen.App.Controls.TileView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <UserControl.Resources>
+        <!-- Merged rather than used directly, because Windows does not let a theme add its sizes to a dictionary loaded from a file. -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Themes/BrightnessSlider.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{x:Bind Fill(Tile.IsOn, Tile.HasProblem), Mode=OneWay}" BorderBrush="{StaticResource CardStrokeBrush}"
+          BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
+        <Grid.BackgroundTransition>
+            <BrushTransition Duration="0:0:0.2" />
+        </Grid.BackgroundTransition>
+        <Grid HorizontalAlignment="Left" VerticalAlignment="Top"
+              Width="{x:Bind local:TileMetrics.Circle(Tile.Size), Mode=OneWay}"
+              Height="{x:Bind local:TileMetrics.Circle(Tile.Size), Mode=OneWay}"
+              Margin="{x:Bind local:TileMetrics.CircleMargin(Tile.Size), Mode=OneWay}"
+              Visibility="{x:Bind local:Ui.Hide(Tile.IsGroup), Mode=OneWay}">
+            <controls:LightIcon Look="{x:Bind Tile.Icon, Mode=OneWay}" GlyphSize="{x:Bind local:TileMetrics.Glyph(Tile.Size), Mode=OneWay}" />
+        </Grid>
+        <controls:LightDiscs Tile="{x:Bind Tile, Mode=OneWay}" Margin="{x:Bind local:TileMetrics.DiscsMargin(Tile.Size), Mode=OneWay}" />
+
+        <Slider x:Name="Level" x:Load="{x:Bind local:TileMetrics.HasSlider(Tile.Size), Mode=OneWay}" Margin="{x:Bind local:TileMetrics.SliderMargin(Tile.Size), Mode=OneWay}"
+                Style="{StaticResource BrightnessSliderStyle}" AutomationProperties.Name="Brightness"
+                IsEnabled="{x:Bind Tile.IsOn, Mode=OneWay}" Value="{x:Bind Tile.Controls.Level, Mode=TwoWay}" />
+
+        <StackPanel VerticalAlignment="Bottom" Margin="{x:Bind local:TileMetrics.TextMargin(Tile.Size), Mode=OneWay}">
+            <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{x:Bind Tile.Name, Mode=OneWay}"
+                       FontSize="{x:Bind local:TileMetrics.Name(Tile.Size), Mode=OneWay}"
+                       Opacity="{x:Bind local:Ui.NameOpacity(Tile.IsOn, Tile.HasProblem), Mode=OneWay}" />
+            <TextBlock Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind Tile.Status, Mode=OneWay}"
+                       FontSize="{x:Bind local:TileMetrics.Status(Tile.Size), Mode=OneWay}"
+                       Visibility="{x:Bind local:Ui.Hide(Tile.HasProblem), Mode=OneWay}" />
+            <controls:Skeleton Width="56" Height="12" Margin="0,-14,0,4" HorizontalAlignment="Left" IsActive="{x:Bind IsLoading(Tile.Status), Mode=OneWay}" />
+            <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind local:Ui.Show(Tile.HasProblem), Mode=OneWay}">
+                <Grid VerticalAlignment="Center">
+                    <FontIcon FontSize="16" Glyph="&#xF136;" Foreground="{StaticResource WarningTextBrush}" />
+                    <FontIcon FontSize="16" Glyph="&#xF13C;" Foreground="Black" />
+                </Grid>
+                <TextBlock Foreground="{StaticResource WarningTextBrush}" Text="{x:Bind Tile.Status, Mode=OneWay}"
+                           FontSize="{x:Bind local:TileMetrics.Status(Tile.Size), Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" FontWeight="SemiBold" Text="{x:Bind Tile.CountText, Mode=OneWay}"
+                   Margin="{x:Bind local:TileMetrics.CountMargin(Tile.Size), Mode=OneWay}" FontSize="{x:Bind local:TileMetrics.Status(Tile.Size), Mode=OneWay}" />
+
+        <!-- A ring round the light that is about to take the dragged one's look. -->
+        <Border BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="2.5" CornerRadius="{StaticResource CardCornerRadius}"
+                Margin="-1" IsHitTestVisible="False" Opacity="{x:Bind local:Ui.Seen(Tile.IsDropTarget), Mode=OneWay}">
+            <Border.OpacityTransition>
+                <ScalarTransition Duration="0:0:0.15" />
+            </Border.OpacityTransition>
+        </Border>
+
+        <Grid Visibility="{x:Bind local:Ui.Show(Tile.IsEditing), Mode=OneWay}">
+            <Rectangle Stroke="{StaticResource EditOutlineBrush}" StrokeThickness="1" StrokeDashArray="5,4" RadiusX="8" RadiusY="8" />
+            <!-- Six dots. The Windows icon font has no such handle, so this is a character from Segoe UI Symbol. -->
+            <TextBlock Margin="0,12,16,0" HorizontalAlignment="Right" VerticalAlignment="Top" FontFamily="Segoe UI Symbol" FontSize="16"
+                       Text="&#x283F;" AutomationProperties.AccessibilityView="Raw" />
+        </Grid>
+    </Grid>
+</UserControl>

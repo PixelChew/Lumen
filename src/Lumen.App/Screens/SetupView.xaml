@@ -1,0 +1,144 @@
+<UserControl
+    x:Class="Lumen.App.Screens.SetupView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <Grid>
+        <!-- Welcome -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{x:Bind Is(Setup.Step, 'Welcome'), Mode=OneWay}">
+            <StackPanel x:Name="Bulbs5" HorizontalAlignment="Center" Orientation="Horizontal" Spacing="24" />
+            <TextBlock Margin="0,48,0,0" HorizontalAlignment="Center" FontFamily="Segoe UI Variable Display" FontSize="76" FontWeight="SemiBold" Text="Welcome to Lumen" />
+            <TextBlock Margin="0,14,0,0" HorizontalAlignment="Center" FontSize="24" Opacity="0.85" Text="Your lights, all in one place" />
+            <Button Width="240" Height="56" Margin="0,50,0,0" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}"
+                    Content="Get started" Click="{x:Bind Setup.Begin}" />
+        </StackPanel>
+
+        <!-- Title, buttons and dots -->
+        <Grid Visibility="{x:Bind IsNot(Setup.Step, 'Welcome'), Mode=OneWay}">
+            <StackPanel Margin="32,44,0,0" VerticalAlignment="Top" Orientation="Horizontal" Spacing="16">
+                <Button Width="44" Height="44" Margin="0,4,0,0" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="Back" Click="{x:Bind Setup.Back}"
+                        Visibility="{x:Bind local:Ui.Show(Setup.CanGoBack), Mode=OneWay}">
+                    <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                </Button>
+                <TextBlock Style="{StaticResource ScreenTitleStyle}" Text="{x:Bind Setup.Title, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Height="44" Margin="0,67,32,0" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Spacing="12">
+                <Button Height="44" MinWidth="120" Content="{x:Bind Setup.GroupText, Mode=OneWay}" Click="{x:Bind Setup.Group}" FontWeight="SemiBold"
+                        Visibility="{x:Bind local:Ui.Show(Setup.CanGroup), Mode=OneWay}" />
+                <Button Width="96" Height="44" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="{x:Bind Setup.NextText, Mode=OneWay}" Click="{x:Bind Setup.Next}"
+                        IsEnabled="{x:Bind Setup.CanGoNext, Mode=OneWay}" Visibility="{x:Bind local:Ui.Show(Setup.HasNext), Mode=OneWay}" />
+                <PipsPager VerticalAlignment="Center" IsHitTestVisible="False" IsTabStop="False" NumberOfPages="{x:Bind Setup.DotCount}"
+                           SelectedPageIndex="{x:Bind Setup.Dot, Mode=OneWay}" Visibility="{x:Bind local:Ui.Show(Setup.HasDots), Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Sign in -->
+        <Grid Width="560" Margin="0,157,0,0" Padding="31" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+              BorderThickness="1" CornerRadius="8" Visibility="{x:Bind Is(Setup.Step, 'SignIn'), Mode=OneWay}">
+            <StackPanel>
+                <TextBlock FontSize="16" Text="Email" />
+                <TextBox x:Name="Email" Height="48" Margin="0,5,0,0" Padding="16,10" FontSize="18" InputScope="EmailSmtpAddress" IsSpellCheckEnabled="False" AutomationProperties.Name="Email" KeyDown="OnSignInKey" />
+                <TextBlock Margin="0,20,0,0" FontSize="16" Text="Password" />
+                <PasswordBox x:Name="Password" Height="48" Margin="0,5,0,0" Padding="16,10" FontSize="18" AutomationProperties.Name="Password" KeyDown="OnSignInKey" />
+                <StackPanel Visibility="{x:Bind local:Ui.Show(Setup.NeedsCode), Mode=OneWay}">
+                    <TextBlock Margin="0,20,0,0" FontSize="16" Text="Code" />
+                    <TextBox x:Name="Code" Height="48" Margin="0,5,0,0" Padding="16,10" FontSize="18" InputScope="Number" AutomationProperties.Name="Code" KeyDown="OnSignInKey" />
+                </StackPanel>
+                <TextBlock Margin="0,16,0,0" FontSize="16" TextWrapping="Wrap" Foreground="{StaticResource WarningTextBrush}" Text="{x:Bind Setup.Problem, Mode=OneWay}"
+                           Visibility="{x:Bind HasText(Setup.Problem), Mode=OneWay}" />
+                <Button Height="48" Margin="0,36,0,0" HorizontalAlignment="Stretch" FontSize="18" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="Sign in" Click="OnSignIn"
+                        IsEnabled="{x:Bind local:Ui.Not(Setup.IsBusy), Mode=OneWay}" />
+                <ProgressBar Margin="0,12,0,0" IsIndeterminate="True" Visibility="{x:Bind local:Ui.Show(Setup.IsBusy), Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- No lights found -->
+        <Grid Width="560" Margin="0,157,0,0" Padding="31" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+              BorderThickness="1" CornerRadius="8" Visibility="{x:Bind Is(Setup.Step, 'NoLights'), Mode=OneWay}">
+            <StackPanel Spacing="16">
+                <TextBlock FontSize="18" TextWrapping="Wrap" Text="Add your lights in the Meross app, then try again" />
+                <Button Height="48" Margin="0,14,0,0" HorizontalAlignment="Stretch" FontSize="18" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="Try again" Click="{x:Bind Setup.TryAgain}"
+                        IsEnabled="{x:Bind local:Ui.Not(Setup.IsBusy), Mode=OneWay}" />
+                <Button Height="48" HorizontalAlignment="Stretch" FontSize="18" Content="Use another account" Click="OnOtherAccount" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Choose lights -->
+        <ScrollViewer Margin="0,157,0,0" Padding="32,0,32,33" Visibility="{x:Bind Is(Setup.Step, 'Choose'), Mode=OneWay}">
+            <ItemsRepeater ItemsSource="{x:Bind Setup.Bulbs, Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout MaximumRowsOrColumns="2" MinItemWidth="599" MinItemHeight="140" MinColumnSpacing="17" MinRowSpacing="17" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BulbChoice">
+                        <Grid Padding="18,0,15,0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" ColumnSpacing="18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox MinWidth="32" MinHeight="44" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind Name, Mode=OneWay}" IsChecked="{x:Bind local:SetupUi.Tick(IsChosen), Mode=TwoWay, BindBack=SetChosen}" />
+                            <controls:LightIcon Grid.Column="1" Width="64" Height="64" GlyphSize="27" Look="{x:Bind Icon, Mode=OneWay}" />
+                            <TextBox Grid.Column="2" Height="48" Padding="16,10" VerticalAlignment="Center" FontSize="18" AutomationProperties.Name="Name" Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Grid.Column="3" Width="112" Height="48" FontSize="18" Content="Blink" Click="{x:Bind Blink}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <!-- Group lights -->
+        <ScrollViewer Margin="0,157,0,0" Padding="32,0,32,33" Visibility="{x:Bind Is(Setup.Step, 'Group'), Mode=OneWay}">
+            <ItemsRepeater ItemsSource="{x:Bind Setup.Groups, Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout MaximumRowsOrColumns="3" MinItemWidth="393" MinItemHeight="299" MinColumnSpacing="17" MinRowSpacing="17" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GroupChoice">
+                        <Grid Padding="15" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+                            <controls:LightIcon Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" GlyphSize="27" Look="{x:Bind Icon, Mode=OneWay}" />
+                            <CheckBox MinWidth="32" Margin="0,-6,-6,0" HorizontalAlignment="Right" VerticalAlignment="Top" AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                                      IsChecked="{x:Bind local:SetupUi.Tick(IsTicked), Mode=TwoWay, BindBack=SetTicked}" />
+                            <Button Height="48" Margin="0,0,44,0" HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="18" Content="Ungroup" Click="{x:Bind Ungroup}" Visibility="{x:Bind local:Ui.Show(IsGroup)}" />
+                            <TextBlock VerticalAlignment="Bottom" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{x:Bind Name, Mode=OneWay}" Visibility="{x:Bind local:Ui.Hide(IsGroup)}" />
+                            <StackPanel VerticalAlignment="Bottom" Spacing="10" Visibility="{x:Bind local:Ui.Show(IsGroup)}">
+                                <TextBox Height="48" Padding="16,10" FontSize="18" AutomationProperties.Name="Group name" Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock FontSize="18" Opacity="0.85" Text="{x:Bind CountText}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <!-- Weather -->
+        <Grid Width="560" Margin="0,157,0,0" Padding="31" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+              BorderThickness="1" CornerRadius="8" Visibility="{x:Bind Is(Setup.Step, 'Weather'), Mode=OneWay}">
+            <StackPanel>
+                <Button Height="48" HorizontalAlignment="Stretch" FontSize="18" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="Use my location" Click="OnFindMe"
+                        IsEnabled="{x:Bind local:Ui.Not(Setup.IsBusy), Mode=OneWay}" />
+                <TextBlock Margin="0,26,0,0" FontSize="16" Text="Town" />
+                <AutoSuggestBox x:Name="Town" Margin="0,5,0,0" FontSize="18" PlaceholderText="Type a town" QueryIcon="Find" AutomationProperties.Name="Town" UpdateTextOnSelect="False"
+                                ItemsSource="{x:Bind local:SetupUi.Places(Setup.Places), Mode=OneWay}" TextChanged="OnTown" SuggestionChosen="OnTownChosen">
+                    <AutoSuggestBox.Resources>
+                        <x:Double x:Key="TextControlThemeMinHeight">48</x:Double>
+                        <Thickness x:Key="TextControlThemePadding">16,11,6,8</Thickness>
+                    </AutoSuggestBox.Resources>
+                </AutoSuggestBox>
+                <!-- Keeps its height when empty, so Done never moves under a finger. -->
+                <Grid MinHeight="36">
+                    <TextBlock Margin="0,14,0,0" FontSize="16" TextWrapping="Wrap" Opacity="0.8" Text="{x:Bind Setup.PlaceNote, Mode=OneWay}"
+                           Visibility="{x:Bind HasText(Setup.PlaceNote), Mode=OneWay}" />
+                    <TextBlock Margin="0,14,0,0" FontSize="16" TextWrapping="Wrap" Foreground="{StaticResource WarningTextBrush}" Text="{x:Bind Setup.Problem, Mode=OneWay}"
+                           Visibility="{x:Bind HasText(Setup.Problem), Mode=OneWay}" />
+                </Grid>
+                <Button Height="48" Margin="0,14,0,0" HorizontalAlignment="Stretch" FontSize="18" Content="Done" Click="OnWeatherDone" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

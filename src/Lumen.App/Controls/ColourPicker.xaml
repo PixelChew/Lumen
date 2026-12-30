@@ -1,0 +1,67 @@
+<UserControl
+    x:Class="Lumen.App.Controls.ColourPicker"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <UserControl.Resources>
+        <DataTemplate x:Key="RoomSwatch" x:DataType="lights:Swatch">
+            <Button Width="64" Height="56" Padding="0" CornerRadius="28" Style="{StaticResource SubtleButtonStyle}"
+                    AutomationProperties.Name="{x:Bind Name}" Click="OnPick" Tag="{x:Bind}">
+                <Grid>
+                    <Ellipse Width="32" Height="32" Fill="{x:Bind local:Ui.SwatchFill(IsDaylight, Colour)}" />
+                    <FontIcon FontSize="15" Glyph="&#xE823;" Foreground="#202020" Visibility="{x:Bind local:Ui.Show(IsDaylight)}" />
+                    <!-- The room marks no colour, but it does say when every light follows Daylight. -->
+                    <Ellipse Width="40" Height="40" Stroke="{ThemeResource TextFillColorPrimaryBrush}" StrokeThickness="2"
+                             Visibility="{x:Bind local:Ui.ShowBoth(IsDaylight, IsSelected), Mode=OneWay}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="PanelSwatch" x:DataType="lights:Swatch">
+            <Button Width="52" Height="52" Padding="0" CornerRadius="26" Style="{StaticResource SubtleButtonStyle}"
+                    AutomationProperties.Name="{x:Bind Name}" Click="OnPick" Tag="{x:Bind}">
+                <Grid>
+                    <Ellipse Width="40" Height="40" Fill="{x:Bind local:Ui.SwatchFill(IsDaylight, Colour)}" />
+                    <FontIcon FontSize="18" Glyph="&#xE823;" Foreground="#202020" Visibility="{x:Bind local:Ui.Show(IsDaylight)}" />
+                    <Ellipse Width="48" Height="48" Stroke="{ThemeResource TextFillColorPrimaryBrush}" StrokeThickness="2"
+                             Visibility="{x:Bind local:Ui.Show(IsSelected), Mode=OneWay}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+        <!-- Six whites have to fit where five colours do. -->
+        <DataTemplate x:Key="PanelWhiteSwatch" x:DataType="lights:Swatch">
+            <Button Width="48" Height="52" Padding="0" CornerRadius="26" Style="{StaticResource SubtleButtonStyle}"
+                    AutomationProperties.Name="{x:Bind Name}" Click="OnPick" Tag="{x:Bind}">
+                <Grid>
+                    <Ellipse Width="40" Height="40" Fill="{x:Bind local:Ui.SwatchFill(IsDaylight, Colour)}" />
+                    <FontIcon FontSize="18" Glyph="&#xE823;" Foreground="#202020" Visibility="{x:Bind local:Ui.Show(IsDaylight)}" />
+                    <Ellipse Width="48" Height="48" Stroke="{ThemeResource TextFillColorPrimaryBrush}" StrokeThickness="2"
+                             Visibility="{x:Bind local:Ui.Show(IsSelected), Mode=OneWay}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel HorizontalAlignment="Center">
+        <SelectorBar x:Name="Modes" HorizontalAlignment="Center" SelectionChanged="OnMode">
+            <SelectorBarItem x:Name="ColourMode" Text="Colour" />
+            <SelectorBarItem x:Name="WhiteMode" Text="White" />
+        </SelectorBar>
+        <Grid x:Name="Area" HorizontalAlignment="Center">
+            <ItemsRepeater x:Name="Items" ItemsSource="{x:Bind local:Ui.Swatches(Controls.Swatches), Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout x:Name="Cells" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+            <Button x:Name="More" Width="64" Height="56" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="28"
+                    Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="Edit colours" Click="OnMore">
+                <Grid>
+                    <Ellipse Width="32" Height="32" Fill="{StaticResource SubtleFillBrush}" />
+                    <FontIcon FontSize="14" Glyph="&#xE710;" />
+                </Grid>
+            </Button>
+        </Grid>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="Lumen.App.Controls.SpeakerButton"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Lumen.App"
+    xmlns:controls="using:Lumen.App.Controls"
+    xmlns:core="using:Lumen.Core"
+    xmlns:lights="using:Lumen.Presentation.Lights"
+    xmlns:vm="using:Lumen.Presentation.Screens">
+    <!-- A 44 high rounded rectangle. The clear edge makes it 52 to touch. -->
+    <Button x:Name="Open" Height="52" Padding="0" CornerRadius="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+            Background="Transparent" BorderThickness="0" AutomationProperties.Name="Speaker" Click="OnOpen">
+        <Grid Height="44" Padding="16,0,16,0" Background="{StaticResource ButtonFillBrush}" CornerRadius="12" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon FontSize="18" Glyph="&#xE7F5;" Foreground="{ThemeResource AccentFillColorDefaultBrush}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="18" TextTrimming="CharacterEllipsis" Text="{x:Bind Music.SpeakerName, Mode=OneWay}" />
+            <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE70D;" />
+        </Grid>
+    </Button>
+</UserControl>
