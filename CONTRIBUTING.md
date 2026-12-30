@@ -9,17 +9,21 @@ Thanks for wanting to help improve Lumen!
 
 ## Design & UI guidelines
 
-Lumen is a touch-first home dashboard for Windows tablets. To keep the app feeling cohesive:
+Lumen is a touch-first home dashboard built for low-power Windows tablets. To keep the app feeling cohesive:
 
-- **Touch-friendly:** Controls should be easy to tap from a wall-mounted or tabletop tablet — avoid tiny click targets or cluttered layouts.
-- **Respect themes:** Use Lumen's existing theme tokens and styles rather than hardcoded colours, so custom themes keep working cleanly.
-- **Stay consistent:** Match the layout, spacing, and visual language of the existing screens.
-- **Include screenshots:** Any PR that changes the UI must include before/after screenshots in the PR description.
+- **Robustness, efficiency, and polish:** failing services must not break the rest of the app, performance on low-power hardware matters, and UI changes should feel polished (animations, loading skeletons, clean spacing).
+- **Use standard Windows controls:** prefer built-in WinUI controls over custom replacements.
+- **No AI-generated images** anywhere in the repo or app.
+- **Touch-friendly & theme-aware:** controls should be easy to tap, and colours should use Lumen's theme tokens rather than hardcoded values.
+- **Plain, minimal copy:** keep UI text short and clear (no semicolons, avoid em dashes).
+- **Include screenshots:** any PR that changes the UI must include before/after screenshots in the PR description.
 
-## Building and testing
+## Code & testing
 
-See [README.md](README.md#build) for build instructions.
+See [README.md](README.md#build) and [AGENTS.md](AGENTS.md) for full details.
 
-- Run `dotnet test` on each project in `tests/` and make sure all tests pass.
-- You can preview UI changes without real hardware using `Lumen.exe --sample --window`.
+- Keep code **Native AOT compatible** (source-generated JSON, no dynamic loading) and **non-blocking** (pass `CancellationToken`).
+- Keep Windows-specific code in `src/Lumen.App` and never commit or log secrets, tokens, or passwords.
+- Run `dotnet test` on each project in `tests/` (using fakes only — never real devices or accounts).
+- Preview UI changes without real hardware using `Lumen.exe --sample --window`.
 - Every PR runs the **Build & Test** check on GitHub Actions, which must pass before merging.
