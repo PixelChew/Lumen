@@ -1,0 +1,111 @@
+# Runs the tests, builds the app with Native AOT and drives its screens, on GitHub's machines.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A pull request from a branch of this repository is already checked by its push.
+  # The condition on each first job keeps it from running twice.
+  tests:
+    name: Tests
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($project in Get-ChildItem tests -Recurse -Filter *.csproj) {
+            dotnet test $project.FullName -c Release
+            if ($LASTEXITCODE) { $failed += $project.BaseName }
+          }
+          if ($failed) { "Failed: $($failed -join ', ')"; exit 1 }
+
+  build:
+    name: Build (Native AOT)
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        shell: pwsh
+        run: |
+          $env:PATH = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer;$env:PATH"
+          dotnet publish src/Lumen.App/Lumen.App.csproj -c Release -r win-x64 -p:Platform=x64 -o out/Lumen
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem out/Lumen -Recurse -Filter *.pdb | Remove-Item
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Lumen-build
+          path: out/Lumen
+          retention-days: 7
+
+  screens:
+    name: Screens (${{ matrix.tag }})
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: home, only: "home,pages" }
+          - { tag: movies, only: "movies,title" }
+          - { tag: settings, only: "settings,updates,tour,backup" }
+          - { tag: setup, only: "setup-zip,setup-long,setup-old" }
+          - { tag: theme, only: "home,pages,themes", theme: themes/starter }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Lumen-build
+          path: out/Lumen
+      - name: Drive the screens
+        shell: powershell
+        timeout-minutes: 25
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $theme = if ('${{ matrix.theme }}') { "$PWD\${{ matrix.theme }}" } else { '' }
+          .\ci\ui.ps1 -Exe "$PWD\out\Lumen\Lumen.exe" -Out "$PWD\screens" -Tag ${{ matrix.tag }} -Theme $theme -Only "${{ matrix.only }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens-${{ matrix.tag }}
+          path: screens
+          retention-days: 30
+
+  site:
+    name: Docs site
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
