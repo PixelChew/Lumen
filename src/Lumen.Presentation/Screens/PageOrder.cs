@@ -17,8 +17,8 @@ public static class PageOrder
     public static IReadOnlyList<AppPage> Default { get; } = [AppPage.Home, AppPage.Routines, AppPage.Music, AppPage.Weather, AppPage.Movies, AppPage.System];
 
     /// <summary>
-    /// The saved order. Names that are not known are skipped, and missing pages go at the end. Routines is newer than
-    /// some saved orders, and goes after Home in those.
+    /// The saved order. Names that are not known are skipped, and missing pages go at the end. Routines goes
+    /// after Home when it is not in the saved order.
     /// </summary>
     public static IReadOnlyList<AppPage> From(IReadOnlyList<string> saved)
     {

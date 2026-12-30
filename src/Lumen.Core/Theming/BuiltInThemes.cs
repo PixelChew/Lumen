@@ -1,11 +1,11 @@
 namespace Lumen.Core.Theming;
 
-/// <summary>The theme shipped with Lumen: Default, the approved look. It is part of the app, so it is always there to go back to.</summary>
+/// <summary>The theme shipped with Lumen: Default, Lumen's own look. It is part of the app, so it is always there to go back to.</summary>
 public static class BuiltInThemes
 {
     public const string DefaultId = "default";
 
-    /// <summary>Matches Lumen's original XAML and code constants exactly.</summary>
+    /// <summary>Matches the values in the XAML and code exactly.</summary>
     public static ResolvedTheme Default { get; } = new(
         Id: DefaultId,
         Name: "Default",

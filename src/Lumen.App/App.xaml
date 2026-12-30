@@ -9,7 +9,7 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- The accent in the approved pictures, whatever Windows is set to. -->
+            <!-- Lumen's own accent, whatever Windows is set to. -->
             <Color x:Key="SystemAccentColorLight2">#60CDFF</Color>
 
             <SolidColorBrush x:Key="CardBrush" Color="#17000000" />
@@ -19,7 +19,7 @@
             <SolidColorBrush x:Key="ProblemBrush" Color="#7C000000" />
             <SolidColorBrush x:Key="WarningTextBrush" Color="#F4CB5B" />
             <SolidColorBrush x:Key="QuietTextBrush" Color="#CCFFFFFF" />
-            <!-- The tour tip is wider than a standard one in the approved pictures. -->
+            <!-- The tour tip is wider than a standard one. -->
             <x:Double x:Key="TeachingTipMaxWidth">490</x:Double>
             <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
             <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FF3F3A52" />

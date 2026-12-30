@@ -8,7 +8,7 @@ public sealed record TourStep(int Number, string Title, string Detail, TourTarge
     public bool IsLast => Target == TourTarget.None;
     public bool HasBack => Number > 1 && !IsLast;
 
-    /// <summary>Words from the approved pictures.</summary>
+    /// <summary>What each step says.</summary>
     public static IReadOnlyList<TourStep> All { get; } = Make(
         ("Tap a light to turn it on or off", TourTarget.FirstLight),
         ("Press and hold to change one light", TourTarget.SecondLight),

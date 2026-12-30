@@ -143,7 +143,7 @@ internal sealed class MerossAccount(MerossHttpApi api, ISecretStore secrets) : I
         return null;
     }
 
-    /// <summary>Tells Meross to cancel a token. This Surface has already forgotten it, so a failure is fine.</summary>
+    /// <summary>Tells Meross to cancel a token. This device has already forgotten it, so a failure is fine.</summary>
     private async Task ReleaseAsync(MerossSession session, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);

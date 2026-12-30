@@ -4,7 +4,7 @@ namespace Lumen.Presentation.Look;
 
 public enum DayTime { Dawn, Day, Sunset, Night }
 
-/// <summary>What the wallpaper is coloured for. A clear sunset is the approved picture as it is.</summary>
+/// <summary>What the wallpaper is coloured for.</summary>
 public readonly record struct Mood(DayTime Time, Sky Sky)
 {
     /// <summary>The weather says when it is night or sunset. With no weather, the clock does.</summary>
@@ -19,7 +19,7 @@ public readonly record struct Mood(DayTime Time, Sky Sky)
 
 /// <summary>
 /// The wallpaper, drawn in code. It is a mesh gradient: a soft blend between a grid of colours, with pools of
-/// colour where the approved picture has them. Each time of day and sky has its own colours.
+/// colour in fixed places. Each time of day and sky has its own colours.
 /// It is drawn once for each mood, so it costs nothing in between.
 /// </summary>
 public static class Backdrop

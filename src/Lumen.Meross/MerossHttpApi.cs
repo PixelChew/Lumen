@@ -10,7 +10,7 @@ internal sealed class MerossHttpApi(HttpClient http)
 {
     public const string FirstBase = "https://iotx-ap.meross.com";
 
-    // The same client name and version that worked in the tests on the real account.
+    // The client name and version Meross is given.
     private const string AppType = "MerossIOT";
     private const string AppVersion = "0.4.10.4";
 
@@ -57,7 +57,7 @@ internal sealed class MerossHttpApi(HttpClient http)
                 case 1032:
                     return (SignInResult.WrongCode, null);
                 default:
-                    // Includes "too many sign ins" and "too often". The shared contract has no result for those.
+                    // Includes "too many sign ins" and "too often", which have no result of their own.
                     return (SignInResult.NoConnection, null);
             }
         }

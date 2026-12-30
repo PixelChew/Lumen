@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: what something looked like before a theme changed it, kept on the thing itself.
+/// What something looked like before a theme changed it, kept on the thing itself.
 /// A table on our side forgets, because .NET drops its handle on a Windows object as soon as nothing here is using it.
 /// </summary>
 internal sealed class ElementNotes<TElement, TNote>(string name)

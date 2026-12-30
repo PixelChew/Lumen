@@ -11,7 +11,7 @@ using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace Lumen.App.Controls;
 
-/// <summary>The sky and hills behind the weather, as in the approved pictures. Nothing in it moves.</summary>
+/// <summary>The sky and hills behind the weather. Nothing in it moves.</summary>
 public sealed partial class WeatherScene : Grid
 {
     private readonly record struct Look(Sky Sky, bool IsNight, bool IsSunset);

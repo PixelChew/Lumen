@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml;
 
 namespace Lumen.App;
 
-/// <summary>Sizes measured from the approved pictures, one set for each tile layout.</summary>
+/// <summary>Sizes, one set for each tile layout.</summary>
 public static class TileMetrics
 {
     private sealed record Set(double Circle, double Inset, double Glyph, double Name, double Status, double Left, double Bottom);

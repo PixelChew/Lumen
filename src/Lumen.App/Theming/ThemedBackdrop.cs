@@ -16,7 +16,7 @@ using Point = Windows.Foundation.Point;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: WinUI 3 and Composition renderer for solid, gradient, mesh, image and low-power animated theme backgrounds.
+/// WinUI 3 and Composition renderer for solid, gradient, mesh, image and low-power animated theme backgrounds.
 /// </summary>
 public sealed partial class ThemedBackdrop : Grid
 {

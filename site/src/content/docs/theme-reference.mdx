@@ -18,8 +18,6 @@ You only write the lines you want to change. Everything else keeps its value fro
 - **Notes to yourself** can go after `//`. A comma after the last line is fine.
 - **Mistakes** only affect the line they're on. Pick your theme in **System > Lumen settings > Theme** and Lumen names the first one it found.
 
-These tables were checked against Lumen 1.1.2.
-
 <div class="settings">
 
 ## The top of the file
@@ -86,13 +84,12 @@ The rest goes in sections: `colours`, `typography`, `shapes`, `lightIndicator`, 
 
 ## `typography`
 
-For `displayFont`, `bodyFont`, and `monoFont`, you can use a Windows font name (up to 100 characters) or a bundled font path like `"assets/fonts/MyFont.ttf#My Font"`. Leaving `bodyFont` or `monoFont` empty (`""`) keeps the system default.
+For `displayFont` and `bodyFont`, you can use a Windows font name (up to 100 characters) or a bundled font path like `"assets/fonts/MyFont.ttf#My Font"`. Leaving `bodyFont` empty (`""`) keeps the system default.
 
 | Setting | What it does | Starts as | Can be |
 | --- | --- | --- | --- |
 | `displayFont` | Font used for headings and big numbers | `"Segoe UI Variable Display"` | A Windows font name, or a font in your theme folder |
 | `bodyFont` | Font used for everyday labels and text | Empty | A Windows font name, or a font in your theme folder |
-| `monoFont` | Not used yet | Empty | A Windows font name, or a font in your theme folder |
 | `titleScale` | Size multiplier for headings | `1` | `0.8` to `1.15` |
 | `bodyScale` | Size multiplier for body text | `1` | `0.9` to `1.1` |
 | `titleWeight` | Thickness of heading text | `"SemiBold"` | `"Light"`, `"Normal"`, `"Medium"`, `"SemiBold"`, `"Bold"` |

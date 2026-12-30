@@ -106,7 +106,7 @@ internal static class LightTranslator
 
     /// <summary>
     /// Always sends the whole look: colour with brightness, or white with brightness.
-    /// Those are the two forms proven on the real bulbs.
+    /// Bulbs are only ever sent these two forms.
     /// </summary>
     public static JsonElement LightCommand(LightState state)
     {

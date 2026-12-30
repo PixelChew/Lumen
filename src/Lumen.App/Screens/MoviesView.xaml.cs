@@ -12,7 +12,7 @@ namespace Lumen.App.Screens;
 
 /// <summary>
 /// Movies and TV screen: weekly trending overview, All/Movies/TV filter, dedicated search bar,
-/// fullscreen Genres picker, Your services chooser, and left-aligned per-title profile.
+/// fullscreen Genres picker, Your services chooser, and per-title profile.
 /// </summary>
 public sealed partial class MoviesView : UserControl
 {

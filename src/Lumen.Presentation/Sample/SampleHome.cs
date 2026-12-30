@@ -63,7 +63,7 @@ public static class SampleHome
 
     private static readonly LightState Off = new(false, 65, LightMode.Colour, 0xFF, 0x8A, 0x2A, 50);
 
-    /// <summary>The group tiles in the approved picture.</summary>
+    /// <summary>The group tiles.</summary>
     private static IReadOnlyList<(Light Light, LightState State, bool IsReachable)> Groups { get; } =
     [
         Lamp("Ceiling 1", 65, 0xFF8A2A, bulbs: 3),
@@ -114,7 +114,7 @@ public static class SampleHome
     }
 }
 
-/// <summary>Starts at 9:12 pm on Monday 28 December, as in the pictures, and runs from there.</summary>
+/// <summary>Starts at 9:12 pm on Monday 28 December and runs from there.</summary>
 internal sealed class SampleTime(int hour) : TimeProvider
 {
     private readonly DateTimeOffset Start = new(2026, 12, 28, hour, 12, 0, TimeSpan.FromHours(11));

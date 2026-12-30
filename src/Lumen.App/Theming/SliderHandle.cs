@@ -12,7 +12,7 @@ using Color = Windows.UI.Color;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: gives the native WinUI 3 brightness sliders the theme's colours, sizes and handle.
+/// Gives the native WinUI 3 brightness sliders the theme's colours, sizes and handle.
 /// The native handle stays in place under the theme's one and still does all the work. Public because XAML sets <c>IsThemed</c>.
 /// </summary>
 public static class SliderHandle

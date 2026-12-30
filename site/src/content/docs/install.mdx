@@ -10,23 +10,19 @@ import prompt from "../../prompts/install.txt?raw";
 
 <AgentPrompt does="install Lumen" prompt={prompt} />
 
-Lumen comes ready to run in one zip file.
-
 ## What you need
 
-- A PC or tablet with **Windows 11**, or **Windows 10 version 2004 or later**. Windows 8 and 8.1 won't work, so upgrade to Windows 10 first
-- An **Intel or AMD** processor. Lumen isn't made for Windows on Arm
+- **Windows 11**, or **Windows 10 version 2004 or later**
+- A PC or tablet with a **64-bit Intel or AMD** processor
 - [Meross lights](../set-up-lights/), or [a try with pretend ones](#try-it-without-any-lights)
 
 To check yours, open **Settings > System > About**. Look at **System type** and **Version**.
-
-Lumen hasn't been tested on a Windows 10 device yet, so some things may look or work differently there.
 
 ## Install it
 
 <Steps>
 
-1. **Download Lumen.** Open <a href={`${codeUrl}/releases/latest`}>the latest release</a>. Under **Assets**, choose the zip that starts with **Lumen**. The ones called **Source code** are for [building it yourself](#build-it-yourself).
+1. **Download Lumen.** Open <a href={`${codeUrl}/releases/latest`}>the latest release</a>. Under **Assets**, choose the zip that starts with **Lumen**.
 
 2. **Unzip it.** Right-click the file, choose **Extract All** and press **Extract**.
 
@@ -34,11 +30,11 @@ Lumen hasn't been tested on a Windows 10 device yet, so some things may look or 
 
 4. **Open it.** Go into the **Lumen** folder and double-click **Lumen**.
 
-5. **If Windows says it protected your PC,** choose **More info** and then **Run anyway**. Windows shows this for apps it doesn't know yet. Only do it if your copy came from Lumen's own release page.
+5. **If Windows shows a warning,** choose **More info** and then **Run anyway**. It appears because Lumen isn't signed.
 
 </Steps>
 
-Lumen fills the screen and walks you through the rest. After that, it opens by itself each time you sign in to Windows.
+Lumen opens full screen and walks you through the rest.
 
 ## Try it without any lights
 
@@ -50,31 +46,22 @@ This opens Lumen in a window with a pretend home. It never reaches a real light,
 
 ## Keep it running on a wall
 
-Lumen always fills the screen, so there's nothing to turn on for that. These three things keep it there.
-
-- **Opening by itself.** **Start with Windows** turns on when you finish setup. Its switch is in **System > Lumen settings**. If you move the **Lumen** folder later, open Lumen from its new place and turn the switch on again.
-- **Signing in.** Lumen opens once someone has signed in to Windows. After a restart, a device with a PIN or password waits for that first.
-- **A screen that stays on.** Lumen can't stop Windows from turning the screen off. Open **Settings > System > Power & battery** (**Power & sleep** on Windows 10) and set the screen and sleep times to **Never**.
+- **Start with Windows** turns on when you finish setup. If you move the **Lumen** folder later, turn it on again in **System > Lumen settings**.
+- **After a restart,** Lumen opens once someone signs in to Windows.
+- **To keep the screen on,** open **Settings > System > Power & battery** (**Power & sleep** on Windows 10) and set the screen and sleep times to **Never**.
 
 To get back to Windows, choose **System > Exit Lumen**.
 
-## Update it
+## Updates
 
-Lumen updates itself. It downloads new versions from its release page and swaps them in between 2 and 5 AM, so leave the device on overnight. If a new version won't open, the old one comes back.
+Updates install overnight, between 2 and 5 AM, so leave the device on. Your lights and settings stay as they are.
 
-**System > Lumen settings > Updates** shows how that's going. There's no switch to turn it off.
+To update by hand, close Lumen and replace the **Lumen** folder with the one from the latest release.
 
-You can also do it by hand.
+## Extras
 
-<Steps>
-
-1. Choose **System > Exit Lumen**.
-2. Download the latest release and unzip it, as above.
-3. Delete the old **Lumen** folder in your user folder and put the new one in its place.
-
-</Steps>
-
-Your lights and settings stay either way, because they're kept in a different folder.
+- **Movies & TV** needs a free API key from [TMDB](https://www.themoviedb.org/settings/api). Add it in **System > Lumen settings > Movies & TV**. Streaming services are shown for Australia.
+- **Suggestions** you send from Lumen are public on GitHub. They need a GitHub token (classic) with `public_repo` ticked. Add it in **System > Lumen settings > Updates**.
 
 ## Remove it
 
@@ -89,9 +76,7 @@ Your lights and settings stay either way, because they're kept in a different fo
 
 ## Build it yourself
 
-You only need this to [change Lumen](../change-lumen/) or [add a light brand](../add-a-light-brand/). It takes a Windows 11 PC and a few gigabytes of free space. Microsoft doesn't list Windows 10 for the Build Tools in step 2, but the finished **Lumen** folder can be copied to another device.
-
-A copy you build is swapped for the newest release on its first night. To stop that, [keep your own version](../change-lumen/#keep-your-own-version).
+You only need this to [change Lumen](../change-lumen/) or [add a light brand](../add-a-light-brand/). It takes a Windows 11 PC and a few gigabytes of free space.
 
 <Steps>
 
@@ -120,10 +105,10 @@ A copy you build is swapped for the newest release on its first night. To stop t
 
 | What you see | What to do |
 | --- | --- |
-| Smart App Control blocked it | There's no way past this for one app. Turning Smart App Control off in **Windows Security > App & browser control** also lets in other apps Windows doesn't know, so think about whether you want that |
+| Smart App Control blocked it | Turn Smart App Control off in **Windows Security > App & browser control**. It can't be turned off for one app |
 | Windows can't delete the folder, or a file is being used | Lumen is still open. Close it with **System > Exit Lumen** and try again |
 
-These only come up when you build it yourself.
+When you build it yourself:
 
 | What you see | What to do |
 | --- | --- |

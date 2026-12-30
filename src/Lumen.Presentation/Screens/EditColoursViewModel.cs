@@ -18,7 +18,7 @@ public sealed partial class EditColoursViewModel : ObservableObject
     internal EditColoursViewModel(IReadOnlyList<Rgb> colours, TimeProvider time, Action<IReadOnlyList<Rgb>> use) =>
         (Colours, _time, _use) = (colours, time, use);
 
-    /// <summary>From the approved picture.</summary>
+    /// <summary>The colours to drag or tap.</summary>
     public static IReadOnlyList<Rgb> More { get; } =
     [
         new(0xFF, 0xE0, 0xB5), new(0xFF, 0xC1, 0x47), new(0xFF, 0x6B, 0x5B), new(0xFF, 0x3D, 0x8F), new(0xC4, 0x66, 0xFF), new(0x8A, 0x6B, 0xFF),

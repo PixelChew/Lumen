@@ -4,7 +4,7 @@ using WinRT.Interop;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: opens native Windows file pickers tied to the main window handle for importing and exporting .lumenskin packages.
+/// Opens native Windows file pickers tied to the main window handle for importing and exporting .lumenskin packages.
 /// </summary>
 internal static class ThemePickerHelper
 {

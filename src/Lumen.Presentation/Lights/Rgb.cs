@@ -43,7 +43,7 @@ public readonly record struct Rgb(byte R, byte G, byte B)
     }
 }
 
-/// <summary>The colours and whites offered when nothing else has been chosen, taken from the approved pictures.</summary>
+/// <summary>The colours and whites offered when nothing else has been chosen.</summary>
 public static class Palette
 {
     public static IReadOnlyList<Rgb> Colours { get; } =

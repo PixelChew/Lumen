@@ -14,14 +14,13 @@ First ask me what I want Lumen to do. If a theme can do it, tell me, because tha
    $env:Path += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
    dotnet publish src\Lumen.App\Lumen.App.csproj -c Release -r win-x64 -p:Platform=x64 -o "$HOME\Lumen-test"
    & "$HOME\Lumen-test\Lumen.exe" --sample --window
-
-8. Before I use my version every day, tell me that Lumen replaces it with the newest official release overnight. Offer to point Repo and AppDownloads in src/Lumen.Services/Updates/GitHubSource.cs at my own fork, and fix the update tests that name the old address.
+8. Overnight updates replace a changed copy. Before I use mine every day, offer to point Repo and AppDownloads in src/Lumen.Services/Updates/GitHubSource.cs at my own fork, and fix the update tests that name the old address.
 
 Rules:
 - A service that fails must never take the app down with it.
 - No reflection-based JSON, no dynamic loading, no blocking calls. Everything takes a cancellation token. Warnings count as errors.
 - Never log a password, token, key or email, and never ask me to paste one here. Secrets go in ISecretStore.
 - Never add AI-generated images.
-- Keep room for Linux later. Don't tie a feature to Windows when it can be avoided. When it does need Windows, keep that part in Lumen.App behind an interface, and start the class's summary comment with "Windows-only feature:" and why. Tell me which parts those are.
+- Don't tie a feature to Windows when it can be avoided. The projects outside Lumen.App also run on Linux. When it does need Windows, keep that part in Lumen.App behind an interface, and tell me which parts those are.
 - Do only what I asked for. Suggest extras, don't build them.
 - Tell me plainly what you didn't build or couldn't test.

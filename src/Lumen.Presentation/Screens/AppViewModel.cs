@@ -359,7 +359,7 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
         SetFailed([.. _failed.Where(s => s != service)]);
     }
 
-    /// <summary>The Surface woke up. Finds a dead connection sooner and catches the clock up.</summary>
+    /// <summary>The device woke up. Finds a dead connection sooner and catches the clock up.</summary>
     public void Wake()
     {
         Log.Info("App", "Woke up");

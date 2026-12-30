@@ -12,7 +12,7 @@ namespace Lumen.App;
 /// <summary>
 /// WinUI hands back many objects as a base type, and the code then asks what they really are.
 /// Native AOT drops types that are only made in XAML, so that question silently answers "no".
-/// The light tiles lost their size this way. Add any WinUI type that is checked or cast to here.
+/// Without this the light tiles lose their size. Add any WinUI type that is checked or cast to here.
 /// </summary>
 internal static class KeptTypes
 {

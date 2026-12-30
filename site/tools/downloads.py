@@ -1,4 +1,4 @@
-"""Packs the files people can download. Run it after changing anything in downloads-src or examples."""
+"""Packs the files people can download. Run it after changing anything in downloads-src, examples or themes/starter."""
 import zipfile
 from pathlib import Path
 
@@ -17,7 +17,6 @@ def pack(name, folder, inside=""):
                 z.writestr(entry, file.read_bytes())
 
 
-pack("my-first-theme.zip", here / "downloads-src/my-first-theme")
-pack("my-first-theme.lumenskin", here / "downloads-src/my-first-theme")
+pack("my-first-theme.zip", here.parent / "themes/starter")
 pack("misty-forest.lumenskin", here / "downloads-src/misty-forest")
 pack("Lumen.MyBrand.zip", here / "examples/Lumen.MyBrand", "Lumen.MyBrand/")

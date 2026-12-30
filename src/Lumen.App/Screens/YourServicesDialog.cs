@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Lumen.App.Screens;
 
-/// <summary>Lets the user choose which streaming services they have, matching the Your services Figma design.</summary>
+/// <summary>Lets the user choose which streaming services they have.</summary>
 public sealed partial class YourServicesDialog : ContentDialog
 {
     private readonly HashSet<string> _chosen;

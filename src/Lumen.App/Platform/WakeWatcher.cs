@@ -3,7 +3,7 @@ using Microsoft.Windows.System.Power;
 namespace Lumen.App.Platform;
 
 /// <summary>
-/// Tells the app when the Surface wakes. It uses modern standby, where the screen coming on is the
+/// Tells the app when the device wakes. With modern standby the screen coming on is the
 /// dependable sign, so both that and a resume are watched.
 /// </summary>
 internal sealed class WakeWatcher : IDisposable

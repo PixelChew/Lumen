@@ -20,7 +20,7 @@ using Point = Windows.Foundation.Point;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: coordinates WinUI 3 theme resources, layout chrome, typography, card materials and light indicator styling around Shell.
+/// Coordinates WinUI 3 theme resources, layout chrome, typography, card materials and light indicator styling around Shell.
 /// </summary>
 internal sealed class ShellLayoutHost
 {
@@ -236,7 +236,7 @@ internal sealed class ShellLayoutHost
         _pages.Loaded += OnPagesLoaded;
         _lightPanel.Loaded += OnLightPanelLoaded;
 
-        // Strict Default fast path: do nothing at startup when Default is active and no custom theme has run.
+        // Nothing to do at startup while Default is the only theme used so far.
         if (!IsDefaultActive)
             Guard(() => ApplyCurrentTheme());
     }
@@ -486,7 +486,7 @@ internal sealed class ShellLayoutHost
         var theme = loaded.Theme;
         var isDefault = string.Equals(theme.Id, BuiltInThemes.DefaultId, StringComparison.OrdinalIgnoreCase);
 
-        // Strict Default fast path: zero visual tree walks, zero resource mutations, zero padding edits, zero RequestedTheme toggles.
+        // Default leaves everything as it is, unless another theme has to be taken off first.
         if (isDefault && !_hasAppliedCustom)
             return;
 

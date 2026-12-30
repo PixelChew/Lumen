@@ -11,7 +11,7 @@ using Microsoft.UI.Xaml.Media;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: WinUI 3 horizontal room-control bar and flyout drawer trigger used when a theme moves or hides the vertical RoomPanel.
+/// WinUI 3 horizontal room-control bar and flyout drawer trigger used when a theme moves or hides the vertical RoomPanel.
 /// </summary>
 public sealed partial class CompactRoomBar : UserControl
 {

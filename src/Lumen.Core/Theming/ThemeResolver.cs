@@ -56,7 +56,6 @@ public static partial class ThemeResolver
             return new ThemeValidationResult(BuiltInThemes.Default, issues);
         }
 
-        // Schema version
         if (manifest.SchemaVersion is { } schemaVersion)
         {
             if (schemaVersion <= 0)
@@ -75,7 +74,6 @@ public static partial class ThemeResolver
             }
         }
 
-        // Theme id
         var rawId = manifest.Id?.Trim();
         string id;
         if (IsValidId(rawId))
@@ -91,7 +89,6 @@ public static partial class ThemeResolver
             id = BuiltInThemes.DefaultId;
         }
 
-        // Base theme
         ResolvedTheme baseTheme = BuiltInThemes.Default;
         string? baseId = BuiltInThemes.DefaultId;
         if (!string.IsNullOrWhiteSpace(manifest.Base))

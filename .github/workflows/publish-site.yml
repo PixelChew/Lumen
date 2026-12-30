@@ -1,5 +1,4 @@
 # Builds the site and puts it on GitHub Pages each time something in "site" changes on main.
-# It needs one setting first: Settings > Pages > Source > GitHub Actions.
 name: Publish site
 
 on:

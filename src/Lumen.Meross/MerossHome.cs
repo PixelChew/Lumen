@@ -45,7 +45,7 @@ internal sealed class MerossHome(
         await Task.WhenAll(runs).ConfigureAwait(false);
     }
 
-    /// <summary>The network may have changed, or the Surface may have woken up.</summary>
+    /// <summary>The network may have changed, or the device may have woken up.</summary>
     public void Nudge()
     {
         _retry.Nudge();

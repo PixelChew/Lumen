@@ -4,7 +4,7 @@ The website that explains how Lumen works. It's made with Starlight (https://sta
 
 Change a page
 
-Every page is a text file in src/content/docs. The prompts for AI agents are in src/prompts. Edit one, push it to main, and the site updates by itself.
+Every page is a text file in src/content/docs. The prompts for AI agents are in src/prompts. Edit one to change what the page says.
 
 See it on your computer
 
@@ -15,11 +15,7 @@ npm run dev
 
 The files people download
 
-They're packed from downloads-src and examples into public/downloads. After changing one, run python tools/downloads.py.
-
-Put it online
-
-The workflow in .github/workflows/publish-site.yml does it. Once, in the repository's settings, open Pages and set Source to GitHub Actions.
+They're packed from downloads-src, examples and ../themes/starter into public/downloads. After changing one, run python tools/downloads.py.
 
 Where the parts come from
 

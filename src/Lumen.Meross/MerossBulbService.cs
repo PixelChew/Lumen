@@ -58,7 +58,7 @@ internal sealed class MerossBulbService : IBulbService, IHomeOwner
     public async Task IdentifyAsync(string bulbId, CancellationToken ct = default) =>
         await Home().IdentifyAsync(bulbId, ct).ConfigureAwait(false);
 
-    /// <summary>Tests the connection now. For when Wi-Fi changes or the Surface wakes.</summary>
+    /// <summary>Tests the connection now. For when Wi-Fi changes or the device wakes.</summary>
     public void CheckConnection()
     {
         MerossHome? home;

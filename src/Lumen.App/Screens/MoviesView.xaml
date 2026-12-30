@@ -7,7 +7,7 @@
     xmlns:core="using:Lumen.Core"
     xmlns:vm="using:Lumen.Presentation.Screens">
     <Grid>
-        <!-- Browse overview screen (Figma 192:1486 + dedicated search row + View genres button) -->
+        <!-- Browse overview screen with its search row and View genres button -->
         <Grid x:Name="BrowseLayer" Padding="328,0,32,0" Visibility="{x:Bind local:Ui.Show(Movies.IsBrowseOpen), Mode=OneWay}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="126" />
@@ -55,7 +55,7 @@
                         Visibility="{x:Bind local:Ui.Show(Movies.HasActiveGenre), Mode=OneWay}" Click="OnClearGenres" />
             </Grid>
 
-            <!-- Offline cached InfoBar (Figma 193:17306) -->
+            <!-- Offline cached InfoBar -->
             <InfoBar Grid.Row="3" Margin="0,0,0,12" Severity="Warning" IsClosable="False"
                      Title="No internet" Message="{x:Bind Movies.OfflineBannerText, Mode=OneWay}"
                      IsOpen="{x:Bind Movies.IsOfflineWithCache, Mode=OneWay}" />
@@ -71,7 +71,7 @@
                                    Text="Add a TMDB API key in Lumen settings." />
                     </StackPanel>
 
-                    <!-- Offline with nothing saved state (Figma 193:18840) -->
+                    <!-- Offline with nothing saved state -->
                     <StackPanel Spacing="12" Padding="0,48,0,0" Visibility="{x:Bind local:Ui.Show(Movies.IsOfflineEmpty), Mode=OneWay}">
                         <TextBlock FontSize="24" FontWeight="SemiBold" Text="No internet" />
                         <TextBlock FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap"
@@ -79,7 +79,7 @@
                         <Button Height="44" Padding="20,0" Content="Retry" Click="OnRetry" />
                     </StackPanel>
 
-                    <!-- Loading skeleton (Figma 193:17144) -->
+                    <!-- Loading skeleton -->
                     <StackPanel Spacing="17" Visibility="{x:Bind local:Ui.Show(Movies.IsLoading), Mode=OneWay}">
                         <controls:Skeleton Height="264" Round="8" IsActive="{x:Bind Movies.IsLoading, Mode=OneWay}" />
                         <Grid ColumnSpacing="17">
@@ -98,7 +98,7 @@
                         </Grid>
                     </StackPanel>
 
-                    <!-- Number 1 this week hero card (Figma 192:1566) -->
+                    <!-- Number 1 this week hero card -->
                     <Button x:Name="HeroButton" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
                             Visibility="Collapsed" Click="OnHeroClick">
@@ -171,7 +171,7 @@
                         <Button Height="44" Padding="20,0" FontSize="16" Content="Retry" Click="OnRetryMore" />
                     </StackPanel>
 
-                    <!-- Attribution footer (Figma 192:2937) -->
+                    <!-- Attribution footer -->
                     <TextBlock FontSize="14" Foreground="{StaticResource QuietTextBrush}"
                                Text="Film data from TMDB. Streaming data from JustWatch."
                                Visibility="{x:Bind local:Ui.Show(Movies.HasKey), Mode=OneWay}" />
@@ -179,7 +179,7 @@
             </ScrollViewer>
         </Grid>
 
-        <!-- Fullscreen Genres page (opened via View genres, NOT in carousel) -->
+        <!-- Fullscreen Genres page, opened with View genres -->
         <Grid x:Name="GenresLayer" Padding="328,44,32,0" Visibility="{x:Bind local:Ui.Show(Movies.IsGenresOpen), Mode=OneWay}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -240,7 +240,7 @@
             </ScrollViewer>
         </Grid>
 
-        <!-- Title info profile overlay (left-aligned credits, full-width Watch on, no Set the room / progress bar) -->
+        <!-- Title info, over the list -->
         <Grid x:Name="ProfileLayer" Visibility="{x:Bind local:Ui.Show(Movies.IsProfileOpen), Mode=OneWay}">
             <controls:CoverArt x:Name="ProfileBackdrop" DecodeWidth="1280" />
             <Border>
@@ -264,7 +264,7 @@
                     <FontIcon FontSize="14" Glyph="&#xE72B;" />
                 </Button>
 
-                <!-- Left-aligned movie/TV information and credits -->
+                <!-- Information and credits -->
                 <StackPanel Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Left" MaxWidth="680" Margin="0,0,0,22" Spacing="8">
                     <TextBlock x:Name="ProfileTitle" FontSize="52" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
                     <TextBlock x:Name="ProfileMeta" FontSize="18" Foreground="{StaticResource QuietTextBrush}" TextWrapping="Wrap" />

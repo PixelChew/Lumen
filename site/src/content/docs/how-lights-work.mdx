@@ -3,7 +3,6 @@ title: How lights work
 description: What happens between your finger and the bulb.
 ---
 
-import { Aside } from "@astrojs/starlight/components";
 import AgentPrompt from "../../components/AgentPrompt.astro";
 import TouchPath from "../../components/TouchPath.astro";
 import prompt from "../../prompts/how-lights-work.txt?raw";
@@ -18,7 +17,7 @@ import prompt from "../../prompts/how-lights-work.txt?raw";
 | **Light** | One tile. It's a single bulb, or a group of them |
 | **State** | How a bulb is set: on or off, brightness from 1 to 100, and a colour or a white |
 | **Change** | What you asked for. Anything you didn't touch is left empty, so it stays as it is |
-| **Brand** | The part of Lumen that knows how to talk to one maker's bulbs. Today that's Meross |
+| **Brand** | The part of Lumen that knows how to talk to one maker's bulbs. Lumen comes with one, for Meross |
 
 ## The trip a touch makes
 
@@ -53,10 +52,6 @@ If a whole brand can't be reached when Lumen opens, Lumen starts without lights 
 3. It opens one connection to Meross and leaves it open. This uses **MQTT**, a kind of group chat for devices. Lumen posts "turn on" to a bulb's channel, and the bulb posts back what it did.
 4. If the connection drops, Lumen tries again after a second, then waits longer each time, up to 5 minutes.
 5. A bulb gets 5 seconds to answer before Lumen calls it unreachable.
-
-<Aside title="Why it all goes through the internet">
-  Going through Meross means the bulbs and the panel can be on different Wi-Fi networks. The cost is that nothing works without internet. A new brand can talk straight to its bulbs if they're on the same Wi-Fi.
-</Aside>
 
 ## Where it is in the code
 

@@ -2,7 +2,7 @@ namespace Lumen.Services.Updates;
 
 /// <summary>
 /// Turns what the build prints into a step and a percentage. The build never says how far it is,
-/// so each step has its own part of the bar, sized by how long it took on the Surface, and moves through it more and more slowly.
+/// so each step has its own part of the bar, sized by how long it usually takes, and moves through it more and more slowly.
 /// </summary>
 public sealed class BuildProgress(TimeProvider? time = null)
 {

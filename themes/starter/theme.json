@@ -28,7 +28,6 @@
     // "textPrimary": "#FFFFFFFF",
     // "sidebarMaterial": "Acrylic",
     // "cardMaterial": "Solid",
-    // The rest of this section needs Lumen 1.1.1 or later.
     // Light cards with dark text on a dark page:
     // "cardMode": "Light",
     // "cardText": "#FF1A1D24",
@@ -57,7 +56,6 @@
     "pillCornerRadius": 16,
     // "sliderTrackThickness": 24,
     // "sliderThumbSize": 40,
-    // The rest of this section needs Lumen 1.1.1 or later.
     // Your own drawing on the slider handle, in a 100 x 100 space:
     // "sliderHandleFill": "#FF60CDFF",
     // "sliderHandleBorder": "#FFFFFFFF",
@@ -75,7 +73,7 @@
     "glowStrength": 0.2,
     // "borderThickness": 1.5,
     // "borderUsesLightColour": true,
-    // Your own drawing in place of the icon. Needs Lumen 1.1.1 or later.
+    // Your own drawing in place of the icon.
     // "artwork": [
     //   { "path": "M 50 18 L 59 40 L 83 41 L 64 56 L 71 79 L 50 66 L 29 79 L 36 56 L 17 41 L 41 40 Z", "fill": "#FFFFFFFF", "opacity": 0.9 },
     //   { "path": "M 8 50 L 14 50", "stroke": "#FFFFFFFF", "strokeThickness": 3 },
@@ -137,7 +135,7 @@
   "weatherCard": {
     // Style: "Scene", "TintedCard" or "Custom"
     "style": "Scene",
-    // "Custom" needs Lumen 1.1.1 or later. Use any of these on their own or together:
+    // For "Custom", use any of these on their own or together:
     // "fill": "#FF123047",
     // "border": "#FFBFE3F2",
     // "borderThickness": 2,
@@ -153,7 +151,7 @@
     // "valueText": "#FFFFFFFF",
   },
 
-  // Changes for a time of day: "dawn", "day", "sunset" and "night". Needs Lumen 1.1.1 or later.
+  // Changes for a time of day: "dawn", "day", "sunset" and "night".
   // Each one can change anything from "mode" down to "weatherCard". Anything you leave out keeps its value from above.
   // "times": {
   //   "sunset": {

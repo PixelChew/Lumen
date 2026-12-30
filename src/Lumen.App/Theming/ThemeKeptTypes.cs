@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Shapes;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: keeps WinUI 3 visual and control types inspected or cast by the theming engine alive under Native AOT.
+/// Keeps WinUI 3 visual and control types inspected or cast by the theming engine alive under Native AOT.
 /// </summary>
 internal static class ThemeKeptTypes
 {

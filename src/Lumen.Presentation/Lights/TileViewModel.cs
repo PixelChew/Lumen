@@ -3,7 +3,7 @@ using Lumen.Core;
 
 namespace Lumen.Presentation.Lights;
 
-/// <summary>Which of the approved tile layouts a tile uses.</summary>
+/// <summary>Which of the tile layouts a tile uses.</summary>
 public enum TileSize
 {
     /// <summary>Home with the weather and a battery warning.</summary>

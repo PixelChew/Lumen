@@ -33,8 +33,6 @@ These makers publish how their lights work.
 | Shelly | Straight to the bulb, over Wi-Fi | [Shelly API](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/RGBCCT) |
 | WLED | Straight to the strip, over Wi-Fi | [WLED JSON API](https://kno.wled.ge/interfaces/json-api/) |
 
-Nobody has added these to Lumen yet. They're good ones to start with.
-
 ## Start with pretend lights
 
 This folder is a whole brand, made up. **MyBrandBulbs.cs** does everything Lumen asks for and is finished. **PretendApi.cs** acts as two bulbs. You'll swap that one for your real bulbs later.
@@ -92,7 +90,7 @@ This folder is a whole brand, made up. **MyBrandBulbs.cs** does everything Lumen
 <Aside type="caution" title="It shares your real settings">
   Both copies of Lumen keep their settings in `%LOCALAPPDATA%\Lumen`. If you already use Lumen on this PC, close it and make a copy of that folder first. Put it back when you're done. Finishing setup in the test copy also makes it the one that opens with Windows, so turn **Start with Windows** off there.
 
-  Don't leave the test copy open overnight. Between 2 and 5 AM it swaps itself for the newest release. When your brand is ready to use every day, [keep your own version](../change-lumen/#keep-your-own-version).
+  Overnight updates replace the test copy too. When your brand is ready to use every day, [run your own version](../change-lumen/#run-your-own-version).
 </Aside>
 
 ## Now make it real
@@ -118,7 +116,7 @@ Every maker counts differently. This is what Lumen sends and expects back.
 - **Empty means leave it alone.** If `Colour` is null, don't send a colour.
 - **Off stays off.** Some bulbs turn on when you send them a colour. If the light is off and the change doesn't say on, turn it off again.
 - **IDs never change.** Use the bulb's serial number or network ID, never its name or its place in a list.
-- **Stay off Windows-only code.** A light brand only needs the network, so plain .NET is enough. That leaves room for Linux later.
+- **Stay off Windows-only code.** A light brand only needs the network, so plain .NET is enough.
 - **Throw when it fails.** Lumen shows **Could not connect** on that one tile and carries on.
 
 ## If your brand needs a sign-in
@@ -139,7 +137,7 @@ Setup and settings still say Meross. Search the **src** folder for `Meross accou
 
 Keep the **Lumen.Meross** folder even if you don't use it. Other parts borrow one file from it.
 
-## Limits today
+## Limits
 
 - One brand at a time, and one account. Using two together needs a small service that sits in front of both and passes each bulb to the right one.
 - Lumen thinks every bulb can do colour and white. If yours only does white, the colour buttons still show.

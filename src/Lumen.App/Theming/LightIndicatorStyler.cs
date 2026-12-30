@@ -11,7 +11,7 @@ using ShapePath = Microsoft.UI.Xaml.Shapes.Path;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: styles WinUI 3 light indicator shapes, borders and halos around bulbs without ever changing a lit bulb's real colour.
+/// Styles WinUI 3 light indicator shapes, borders and halos around bulbs without ever changing a lit bulb's real colour.
 /// </summary>
 internal static class LightIndicatorStyler
 {
@@ -158,7 +158,7 @@ internal static class LightIndicatorStyler
     }
 
     /// <summary>
-    /// Minimal Native AOT-safe SVG path-data parser supporting M/m, L/l, H/h, V/v, C/c, Q/q and Z/z.
+    /// A small SVG path parser supporting M/m, L/l, H/h, V/v, C/c, Q/q and Z/z.
     /// Avoids reflection or XamlBindingHelper string conversion.
     /// </summary>
     internal static bool TryParseGeometry(string? data, out Geometry? geometry)

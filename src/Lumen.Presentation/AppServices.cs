@@ -45,7 +45,7 @@ public static class StartupOptions
 {
     public static bool IsSample(IEnumerable<string> args) => args.Contains("--sample", StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Sample mode only: a window the size of the approved pictures, in place of full screen.</summary>
+    /// <summary>Sample mode only: a window the size the screens are designed for, in place of full screen.</summary>
     public static bool IsWindowed(IEnumerable<string> args) => IsSample(args) && args.Contains("--window", StringComparer.OrdinalIgnoreCase);
 
     public static bool Has(IEnumerable<string> args, string name) => args.Contains(name, StringComparer.OrdinalIgnoreCase);

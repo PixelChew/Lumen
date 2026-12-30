@@ -11,7 +11,7 @@ using FontWeight = Windows.UI.Text.FontWeight;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: mutates live WinUI 3 application and control resources, font families and accent colours so themes repaint immediately.
+/// Mutates live WinUI 3 application and control resources, font families and accent colours so themes repaint immediately.
 /// </summary>
 internal static class ThemeResourceApplier
 {
@@ -107,7 +107,7 @@ internal static class ThemeResourceApplier
     }
 
     /// <summary>
-    /// Applies the theme to Application.Current.Resources and Root.RequestedTheme, with a zero-touch fast path for Default.
+    /// Applies the theme to Application.Current.Resources and Root.RequestedTheme. Default needs nothing until another theme has been used.
     /// Runs <paramref name="beforeThemeCycle"/> before toggling RequestedTheme so merged element dictionaries update first.
     /// </summary>
     public static void Apply(LoadedTheme loaded, FrameworkElement root, Action? beforeThemeCycle = null)
@@ -344,7 +344,7 @@ internal static class ThemeResourceApplier
 }
 
 /// <summary>
-/// Windows-only feature: keeps one native WinUI 3 button in a theme's colours while it rests, is touched, is pressed and is off.
+/// Keeps one native WinUI 3 button in a theme's colours while it rests, is touched, is pressed and is off.
 /// The brushes stay the same and only their colours change, so a button repaints at once.
 /// </summary>
 internal sealed class ButtonPaint(Button button)
@@ -413,7 +413,7 @@ internal sealed class ButtonPaint(Button button)
     }
 }
 
-/// <summary>Windows-only feature: colours a native room power button and its icon for on and off.</summary>
+/// <summary>Colours a native room power button and its icon for on and off.</summary>
 internal static class PowerButtonLook
 {
     public static void Show(

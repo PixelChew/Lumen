@@ -11,7 +11,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 namespace Lumen.App.Screens;
 
 /// <summary>
-/// Windows-only feature: view item wrapper holding prebuilt WinUI 3 brushes and optional preview image for miniature theme cards.
+/// One theme in the list, with the brushes and picture for its small preview.
 /// </summary>
 public sealed class ThemeCardItem
 {
@@ -35,7 +35,7 @@ public sealed class ThemeCardItem
 }
 
 /// <summary>
-/// Windows-only feature: WinUI 3 ContentDialog letting users pick, import, export and remove themes using Windows pickers.
+/// Picks, imports, exports and removes themes.
 /// </summary>
 public sealed partial class ThemesDialog : ContentDialog
 {

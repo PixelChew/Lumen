@@ -43,14 +43,14 @@ public sealed class IssuesRefusedException() : Exception("The GitHub key cannot 
 
 /// <summary>
 /// Reads published releases over GitHub's web API, so the device does not need Git. The repo is public,
-/// so no key is sent except to add an issue. Only people who can publish a release can change what is installed.
+/// so no key is sent except to add an issue.
 /// </summary>
 public sealed class GitHubSource(HttpClient web) : IUpdateSource
 {
     public const string ImmediateMark = "[immediate]";
     private const string Repo = "https://api.github.com/repos/PixelChew/Lumen";
 
-    // The ready-built copy is for Windows. A Linux version would pick its own file here.
+    // The ready-built copy is for Windows.
     private const string AppFileEnd = "-win-x64.zip";
     private const string AppDownloads = "https://github.com/PixelChew/Lumen/releases/download/";
 

@@ -6,10 +6,10 @@ namespace Lumen.Services.Updates;
 /// <summary>Makes a new version ready beside the running one, then swaps them.</summary>
 public interface IUpdateInstaller
 {
-    /// <summary>The version was built earlier and only has to be installed.</summary>
+    /// <summary>The version is ready and only has to be installed.</summary>
     bool IsBuilt(string commit);
 
-    /// <summary>Downloads and builds. Throws when that fails.</summary>
+    /// <summary>Gets a version ready to install. Throws when that fails.</summary>
     /// <param name="report">Told about each step and how far along it is. Called from any thread.</param>
     Task BuildAsync(string commit, Action<string, int> report, CancellationToken ct);
 
@@ -24,7 +24,7 @@ public interface IUpdateInstaller
 }
 
 /// <summary>
-/// Looks for a new release every five minutes. It is built and installed between 2 and 5 at night,
+/// Looks for a new release every five minutes. A new one is installed between 2 and 5 at night,
 /// or right away when the release's title or notes hold [immediate].
 /// </summary>
 public sealed class Updater : IUpdates, IDisposable
@@ -190,7 +190,7 @@ public sealed class Updater : IUpdates, IDisposable
                 await _installer.BuildAsync(latest.Commit, Report, ct).ConfigureAwait(false);
                 Log.Info("Updates", $"Built in {_time.GetElapsedTime(started).TotalMinutes.ToString("0.0", CultureInfo.InvariantCulture)} minutes");
             }
-            // Building takes a while. If the night is over the finished version waits for the next one.
+            // If the night is over by now, the finished version waits for the next one.
             if (!IsDue(latest))
             {
                 state.Tries = 0;
@@ -271,7 +271,7 @@ public sealed class Updater : IUpdates, IDisposable
 
     public void CheckNow()
     {
-        // A build that is running is already the newest version it knows of, and it looks again afterwards.
+        // An update that is under way is already the newest version it knows of, and it looks again afterwards.
         if (_progress is not null)
         {
             Log.Info("Updates", "Check now tapped while an update is being built");

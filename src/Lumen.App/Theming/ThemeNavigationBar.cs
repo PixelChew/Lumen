@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml.Media;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: native WinUI SelectorBar and ToggleButton dock synced with AppViewModel.Screens and ScreenIndex.
+/// Native WinUI SelectorBar and ToggleButton dock synced with AppViewModel.Screens and ScreenIndex.
 /// </summary>
 public sealed partial class ThemeNavigationBar : UserControl
 {

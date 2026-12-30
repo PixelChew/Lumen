@@ -20,7 +20,7 @@ namespace Lumen.App;
 /// <summary>Everything in the window: wallpaper, sideways screens, room controls and the top strip.</summary>
 public sealed partial class Shell : UserControl
 {
-    /// <summary>The size of the approved pictures. Nothing is ever laid out in less room than this.</summary>
+    /// <summary>The size the screens are designed for. Nothing is ever laid out in less room than this.</summary>
     private const double LeastWidth = 1280;
     private const double LeastHeight = 805;
     private const double Edge = 32;

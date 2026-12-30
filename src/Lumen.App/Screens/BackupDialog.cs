@@ -131,7 +131,7 @@ public sealed partial class BackupDialog : ContentDialog
         SetBusy(true);
         try
         {
-            // Windows-only feature: WinRT FileSavePicker requires the main window handle.
+            // WinRT FileSavePicker requires the main window handle.
             var picker = new FileSavePicker
             {
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
@@ -168,7 +168,7 @@ public sealed partial class BackupDialog : ContentDialog
         SetBusy(true);
         try
         {
-            // Windows-only feature: WinRT FileOpenPicker requires the main window handle.
+            // WinRT FileOpenPicker requires the main window handle.
             var picker = new FileOpenPicker
             {
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary,

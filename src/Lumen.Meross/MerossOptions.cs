@@ -1,9 +1,9 @@
 namespace Lumen.Meross;
 
-/// <summary>Timings. The defaults suit real bulbs; tests use much shorter ones.</summary>
+/// <summary>Timings for talking to Meross.</summary>
 internal sealed class MerossOptions
 {
-    /// <summary>How long one bulb gets to answer. The slowest seen on real bulbs was 1.5 s.</summary>
+    /// <summary>How long one bulb gets to answer.</summary>
     public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Once one bulb in a group has answered, how long the rest get before the group is reported.</summary>

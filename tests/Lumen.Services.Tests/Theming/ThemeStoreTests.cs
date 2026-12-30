@@ -43,7 +43,7 @@ public sealed class ThemeStoreTests : IDisposable
         Assert.Equal(BuiltInThemes.DefaultId, (await store.LoadAsync("")).Theme.Id);
         Assert.Equal(BuiltInThemes.DefaultId, (await store.LoadAsync("default")).Theme.Id);
 
-        // Themes Lumen used to ship go back to Default.
+        // A saved theme that is not here goes back to Default.
         foreach (var gone in new[] { "aurora", "minimal-panel" })
             Assert.Equal(BuiltInThemes.DefaultId, (await store.LoadAsync(gone)).Theme.Id);
     }

@@ -1,5 +1,4 @@
 # Builds the ready-made copy of Lumen on GitHub's Windows machines and adds it to a draft release.
-# Publishing the draft is left to a person, because installed copies take whatever is published.
 name: Release
 
 on:

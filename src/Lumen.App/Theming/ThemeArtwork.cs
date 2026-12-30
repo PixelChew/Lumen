@@ -8,7 +8,7 @@ using ShapePath = Microsoft.UI.Xaml.Shapes.Path;
 namespace Lumen.App.Theming;
 
 /// <summary>
-/// Windows-only feature: draws a theme's own artwork layers with WinUI 3 paths. The drawing always comes from the theme file.
+/// Draws a theme's own artwork layers with WinUI 3 paths. The drawing always comes from the theme file.
 /// </summary>
 internal static class ThemeArtwork
 {

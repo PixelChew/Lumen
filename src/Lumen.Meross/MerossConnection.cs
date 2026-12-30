@@ -32,7 +32,7 @@ public sealed class MerossConnection : IAsyncDisposable
 
     public IBulbService Bulbs => _bulbs;
 
-    /// <summary>Optional. Call when the Surface wakes, to find a dead connection sooner.</summary>
+    /// <summary>Optional. Call when the device wakes, to find a dead connection sooner.</summary>
     public void CheckConnection() => _bulbs.CheckConnection();
 
     public async ValueTask DisposeAsync()

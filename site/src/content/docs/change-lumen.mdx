@@ -104,21 +104,33 @@ Add any of these after `--sample` to see a certain moment without waiting for it
 | `--battery 15` | A low battery |
 | `--theme "C:\path\to\theme"` | A theme folder or a `.lumenskin` file |
 
-## Keep your own version
+## Run your own version
 
-Lumen looks for a new release every five minutes and installs it overnight. It does that to a copy you've changed too, and your changes would be gone in the morning. Point it at your own copy of the code first.
+Overnight updates replace a copy you've changed. To keep your changes, get your updates from your own fork.
 
 <Steps>
 
-1. **Make your own copy on GitHub.** Open <a href={codeUrl}>Lumen's page</a> and press **Fork**.
+1. **Fork Lumen.** Open <a href={codeUrl}>Lumen's page</a> on GitHub and press **Fork**.
 
-2. **Change the address.** Open `src/Lumen.Services/Updates/GitHubSource.cs`. Two lines near the top hold it, `Repo` and `AppDownloads`. Swap `PixelChew/Lumen` in both for the name of your copy, which GitHub shows at the top of its page.
+2. **Change where updates come from.** Open `src/Lumen.Services/Updates/GitHubSource.cs` and swap `PixelChew/Lumen` for the name of your fork, in both `Repo` and `AppDownloads`.
 
-3. **Build it again.** With no releases in your copy, Lumen stays as you made it.
+3. **Build it and use that copy.** The steps are in [Build it yourself](../install/#build-it-yourself).
 
 </Steps>
 
-When you publish a release there, your devices install it the next night. The steps for that are in the readme.
+To send a new version to your devices, publish a release in your fork.
+
+<Steps>
+
+1. **Raise the version number** in `src/Lumen.App/Lumen.App.csproj`, on the `Version` and `InformationalVersion` lines.
+
+2. **Make a draft release** with a tag such as `v1.2.0`. Start each line of the notes with `-`. Lumen shows them after it updates.
+
+3. **Run the Release workflow** in **Actions**, with the same tag. It builds the zip and adds it to the draft.
+
+4. **Publish the draft.**
+
+</Steps>
 
 ## What Lumen saves, and where
 
@@ -132,24 +144,23 @@ Everything is in `%LOCALAPPDATA%\Lumen`.
 | `updates` | New versions on their way in, and the one before |
 | `logs` | What Lumen did. Passwords, tokens and emails are taken out |
 
-These are the places Lumen talks to on the internet: Meross for lights, Open-Meteo for weather, GitHub for updates, and TMDB for films if you add your own free key. Music stays on your own network, between Lumen and the speaker.
+These are the places Lumen talks to on the internet: Meross for lights, Open-Meteo for weather, BigDataCloud to name your town if you press **Use my location**, GitHub for updates, and TMDB and JustWatch for films if you add a TMDB key. Music stays on your own network, between Lumen and the speaker.
 
-## Leave room for Linux
-
-Lumen only runs on Windows today. We'd like to keep Linux possible, so new code shouldn't close that door.
-
-- **Put your feature outside Lumen.App when you can.** Every other project is plain .NET, which also runs on Linux.
-- **Ask for Windows through an interface.** Describe the job in the shared code and do the Windows part in **Lumen.App**. A Linux version could then bring its own.
-- **Label what needs Windows.** Start the summary comment on that class with `Windows-only feature:` and say why.
-- **Build file paths with `Path.Combine`,** and don't write `C:\` or a backslash into the code.
-
-
+## Rules for new code
 
 - **One broken thing never stops the rest.** If your service fails, say so quietly and let the others work.
 - **Nothing waits.** The screen can't freeze while something loads. Every slow job takes a cancellation token, so it can be stopped.
 - **It has to survive the final build.** Lumen uses Native AOT, which cuts out code it thinks nobody uses. Reading JSON needs source generation, and code can't be loaded later. Always check the published app, because a normal debug run hides these faults.
 - **Secrets stay secret.** Use `ISecretStore`. Never write a password, token or email to the log.
-- **Keep it free of Windows where you can.** [Here's how](#leave-room-for-linux).
 - **It runs on a small tablet.** Draw things once, and stop moving things nobody can see.
-- **No AI-generated images,** anywhere.
+- **No AI-generated images.**
 - **Warnings count as errors.** The build stops until they're fixed.
+
+### Keep Windows in one place
+
+Only **Lumen.App** depends on Windows. The other projects are plain .NET, which also runs on Linux.
+
+- **Put your feature outside Lumen.App when you can.**
+- **Ask for Windows through an interface.** Describe the job in the shared code and do the Windows part in **Lumen.App**.
+- **Label Windows code anywhere else.** Say so in the summary comment on that class, and why it can't move.
+- **Build file paths with `Path.Combine`,** and don't write `C:\` or a backslash into the code.

@@ -39,10 +39,9 @@ You can also move the room panel to any side or hide it, change how you move bet
 | Rearrange what's inside Home or Music | Moving tiles around by hand depends on it |
 | Swipe between screens up and down | Sliders and lists already use that |
 | Lock you out of settings | Hide the room panel or the top bar and a small button stays behind |
-| Recolour the clouds in the sky | They keep their own colours for now |
+| Recolour the clouds in the sky | They always keep their own colours |
 | Add a new screen, light brand or service | That needs code. See [Change Lumen itself](../change-lumen/) |
 | Run code | A theme is only settings, pictures and fonts, so it's safe to try one from someone else |
-| Use AI-generated images | Lumen doesn't use them anywhere |
 
 ## What can go in the file
 
@@ -55,7 +54,7 @@ You can also move the room panel to any side or hide it, change how you move bet
 | **theme.json** | Exactly one, at the top or inside one folder |
 | Shortcuts | None. Copy the real file in |
 
-Pictures can be `.png`, `.jpg`, `.jpeg` or `.webp`. Fonts can be `.ttf` or `.otf`. An `.svg` is allowed in the file, but Lumen doesn't show it yet.
+Pictures can be `.png`, `.jpg`, `.jpeg` or `.webp`. Fonts can be `.ttf` or `.otf`. An `.svg` is accepted but not shown.
 
 A font often comes with a `.txt` licence. Lumen turns away any theme with a `.txt` in it, so put the licence beside the theme when you share it.
 
@@ -63,4 +62,4 @@ A font often comes with a `.txt` licence. Lumen turns away any theme with a `.tx
 
 An imported theme is a folder in `%LOCALAPPDATA%\Lumen\themes`, named after its `id`. You can drop a folder in there yourself, as long as its name matches.
 
-**Backup & restore** doesn't include imported themes yet, so keep a copy of your `.lumenskin` file.
+**Backup & restore** doesn't include imported themes, so keep a copy of your `.lumenskin` file.

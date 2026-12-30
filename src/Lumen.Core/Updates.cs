@@ -1,14 +1,14 @@
 namespace Lumen.Core;
 
 /// <param name="Step">What is being done, in plain words.</param>
-/// <param name="Percent">0 to 100. An estimate, because the build does not say how far it is.</param>
+/// <param name="Percent">0 to 100. An estimate.</param>
 /// <param name="IsClosing">The new version is ready, and Lumen is about to close and open again.</param>
 public sealed record UpdateProgress(string Step, int Percent, bool IsClosing = false);
 
 /// <summary>One line of the notes for a version.</summary>
 public sealed record NewsLine(string Text, bool IsHeading);
 
-/// <summary>Keeps Lumen up to date by building new versions on this device.</summary>
+/// <summary>Keeps Lumen up to date.</summary>
 public interface IUpdates
 {
     /// <summary>One line on how updates are going.</summary>
