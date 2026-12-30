@@ -67,8 +67,8 @@ internal sealed record TapoLight(Bulb Bulb, LightState State, int MinKelvin, int
         var x = c * (1 - Math.Abs(h % 2 - 1));
         (double r, double g, double b) = (int)h switch
         {
-            0 => (c, x, 0), 1 => (x, c, 0), 2 => (0, c, x),
-            3 => (0, x, c), 4 => (x, 0, c), _ => (c, 0, x)
+            0 => (c, x, 0d), 1 => (x, c, 0d), 2 => (0d, c, x),
+            3 => (0d, x, c), 4 => (x, 0d, c), _ => (c, 0d, x)
         };
         byte Channel(double v) => (byte)Math.Round((v + 1 - c) * 255);
         return (Channel(r), Channel(g), Channel(b));
