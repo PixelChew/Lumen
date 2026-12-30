@@ -217,6 +217,20 @@ Section 'tour' {
   OpenSettings; Up
   if (Tap 'Replay tour') { for ($i = 1; $i -le 12; $i++) { Shot "tour-$i"; if (-not (Tap 'Next' -Optional)) { break } }; if (-not (Tap 'Done' -Optional)) { [void](Tap 'Skip' -Optional) }; Shot 'after-tour' }
 }
+# From the welcome screen, through sign-in. The sample account takes anything and sends nothing.
+function SignIn {
+  $edit = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Edit)
+  # The first start on a new machine is slow, and a tap made too early is lost, so it gets a second one.
+  foreach ($try in 1, 2) {
+    if (-not (Tap 'Get started' -Optional)) { break }
+    for ($i = 0; $i -lt 10 -and -not ($box = $script:root.FindAll('Descendants', $edit) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -First 1); $i++) { Start-Sleep 1 }
+    if ($box) { break }
+  }
+  if (-not $box) { Fail 'no sign-in screen after Get started'; return $false }
+  Shot 'sign-in' | Write-Host
+  TapE $box; SendText 'test@example.com{TAB}sample{ENTER}'
+  Start-Sleep 4; return $true
+}
 # Export, restore the same file, then offer a file that is not a backup.
 Section 'backup' {
   OpenSettings; Up
@@ -233,11 +247,7 @@ Section 'backup' {
 }
 # A new install restores a backup in place of choosing lights.
 Section 'setup-restore' {
-  if (Tap 'Get started') {
-    $edit = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Edit)
-    for ($i = 0; $i -lt 10 -and -not ($box = $script:root.FindAll('Descendants', $edit) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -First 1); $i++) { Start-Sleep 1 }
-    if ($box) { TapE $box; SendText 'test@example.com{TAB}sample{ENTER}' } else { Fail 'no email box' }
-    Start-Sleep 4
+  if (SignIn) {
     # The file the backup section wrote.
     Choose 'Restore backup' $backup; Start-Sleep 2; Shot 'first-restored'
     if (Tap 'Done') { Start-Sleep 2; [void](Tap 'Skip' -Optional); Shot 'first-home' }
@@ -246,13 +256,8 @@ Section 'setup-restore' {
 # Choose lights, group them and finish.
 Section 'setup' {
   Shot 'welcome'
-  if (Tap 'Get started') {
-    # Made-up values: the sample account takes anything and sends nothing.
-    $edit = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Edit)
-    for ($i = 0; $i -lt 10 -and -not ($box = $script:root.FindAll('Descendants', $edit) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -First 1); $i++) { Start-Sleep 1 }
-    Shot 'sign-in'
-    if ($box) { TapE $box; SendText 'test@example.com{TAB}sample{ENTER}' } else { Fail 'no email box' }
-    Start-Sleep 4; Shot 'choose'
+  if (SignIn) {
+    Shot 'choose'
     Up; Up; Shot 'choose-end'; Down; Down
     if (Tap 'Next') {
       Shot 'group'
