@@ -94,3 +94,14 @@ public interface ILocalBulbSetup
     Task<string?> ConfigureAsync(string addresses, string username, string password, CancellationToken ct = default);
     void Forget();
 }
+
+/// <summary>Setup for an opt-in local provider using network discovery rather than account credentials.</summary>
+public interface ILanBulbSetup
+{
+    string Id { get; }
+    string Name { get; }
+    string Instructions { get; }
+    string Addresses { get; }
+    Task<string?> ConfigureAsync(string addresses, CancellationToken ct = default);
+    void Forget();
+}

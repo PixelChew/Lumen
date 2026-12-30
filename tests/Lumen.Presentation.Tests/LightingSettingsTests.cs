@@ -54,6 +54,28 @@ public sealed class LightingSettingsTests
         Assert.False(tapo.IsConfigured);
     }
 
+    [Fact]
+    public async Task AdditionalBrandsAppearInTheSameSettingsListWithoutFakeConnectionStatus()
+    {
+        var test = new TestApp { LanSetups = [new FakeLanSetup("surplife", "Surplife"), new FakeLanSetup("xiaomi", "Xiaomi / Yeelight")] };
+        await using var _ = await test.StartAsync();
+        Assert.Equal(new[] { "meross", "surplife", "xiaomi" }, test.App.LightingProviders.Select(p => p.Id));
+        Assert.All(test.App.LightingProviders.Skip(1), p => { Assert.False(p.IsConfigured); Assert.Equal("Connect", p.ManageText); });
+        Assert.Equal("Surplife", LightingProviderSummary.NameForBulb("surplife:0001"));
+        Assert.Equal("Xiaomi / Yeelight", LightingProviderSummary.NameForBulb("xiaomi:0001"));
+        Assert.NotNull(test.App.LanSetup("surplife"));
+    }
+
+    private sealed class FakeLanSetup(string id,string name) : ILanBulbSetup
+    {
+        public string Id => id;
+        public string Name => name;
+        public string Instructions => "Fake";
+        public string Addresses => "";
+        public Task<string?> ConfigureAsync(string addresses,CancellationToken ct = default) => Task.FromResult<string?>(null);
+        public void Forget() { }
+    }
+
     private sealed class FakeLocalSetup : ILocalBulbSetup
     {
         public string Addresses { get; set; } = "";

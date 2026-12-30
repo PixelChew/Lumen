@@ -25,7 +25,7 @@ Updates install overnight. You can turn that off in Lumen.
 
 ## Additional lighting providers
 
-Experimental local Tapo support and the remaining provider roadmap are described in [Lighting providers](docs/lighting-providers.md). Meross remains the default.
+Experimental local Tapo, Surplife and Xiaomi / Yeelight support and the remaining provider roadmap are described in [Lighting providers](docs/lighting-providers.md). Meross remains the default.
 
 ## Build
 

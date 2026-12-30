@@ -21,6 +21,8 @@ public sealed record LightingProviderSummary(string Id, string Name, string Conn
         return colon < 0 ? "Meross" : id[..colon] switch
         {
             "tapo" => "Tapo",
+            "surplife" => "Surplife",
+            "xiaomi" => "Xiaomi / Yeelight",
             _ => "Other provider",
         };
     }

@@ -289,6 +289,7 @@ internal sealed class TestApp : IAsyncDisposable
     public readonly FakeBulbs Bulbs = new();
     public IBulbService? LightingBulbs;
     public ILocalBulbSetup? TapoSetup;
+    public IReadOnlyList<ILanBulbSetup>? LanSetups;
     public readonly FakeWeather Weather = new();
     public readonly FakeDevice Device = new();
     public FakeSettings Settings = new(new Settings());
@@ -302,7 +303,7 @@ internal sealed class TestApp : IAsyncDisposable
 
     public async Task<TestApp> StartAsync()
     {
-        App = new AppViewModel(new AppServices(Bulbs, LightingBulbs ?? Bulbs, Weather, Settings, Device, Time, () => Checks++, Places, System, () => { MusicStarts++; return Music; }, new FakeCovers(), Backup: Backup, Picks: Picks, Themes: Themes, TapoSetup: TapoSetup), Ui, Times);
+        App = new AppViewModel(new AppServices(Bulbs, LightingBulbs ?? Bulbs, Weather, Settings, Device, Time, () => Checks++, Places, System, () => { MusicStarts++; return Music; }, new FakeCovers(), Backup: Backup, Picks: Picks, Themes: Themes, TapoSetup: TapoSetup, LanSetups: LanSetups), Ui, Times);
         Made?.Invoke(App);
         // Starting needs the screen thread, so it runs while this waits.
         var starting = App.StartAsync();

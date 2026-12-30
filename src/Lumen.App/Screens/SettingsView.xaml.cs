@@ -1,4 +1,5 @@
 using Lumen.App.Controls;
+using Lumen.Core;
 using Lumen.Presentation.Screens;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -44,6 +45,9 @@ public sealed partial class SettingsView : UserControl
                         break;
                     case "tapo":
                         if (await ShowTapoAsync()) return;
+                        break;
+                    case { } id when App.LanSetup(id) is { } lan:
+                        if (await ShowLanAsync(lan)) return;
                         break;
                     default: return;
                 }
@@ -124,6 +128,42 @@ public sealed partial class SettingsView : UserControl
         if (result is not (ContentDialogResult.Primary or ContentDialogResult.Secondary)) return false;
         App.System.RestartLumen();
         return true;
+    }
+
+    private async Task<bool> ShowLanAsync(ILanBulbSetup setup)
+    {
+        var addresses = new TextBox { Header = "Bulb IP addresses (comma separated)", Text = setup.Addresses,
+            PlaceholderText = "192.168.1.42, 192.168.1.43", IsSpellCheckEnabled = false };
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = setup.Instructions +
+            " Enter the private IP addresses of the lights on your trusted local network. Save and restart, then add them in Lights & groups." };
+        var problem = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var panel = new StackPanel { Width = 440, Spacing = 12, Children = { note, addresses, problem } };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, RequestedTheme = RootTheme(), Title = setup.Name,
+            Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"], Content = new ScrollViewer { MaxHeight = 460, Content = panel },
+            PrimaryButtonText = "Save and restart", CloseButtonText = "Back", DefaultButton = ContentDialogButton.Close,
+            SecondaryButtonText = setup.Addresses.Length == 0 ? "" : "Remove and restart"
+        };
+        DialogUi.ForTouch(dialog);
+        using var cancel = new CancellationTokenSource();
+        dialog.Closing += (_, args) => { if (args.Result == ContentDialogResult.None) cancel.Cancel(); };
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            var deferral = args.GetDeferral(); args.Cancel = true;
+            dialog.IsPrimaryButtonEnabled = false; dialog.IsSecondaryButtonEnabled = false;
+            try { problem.Text = "Checking the lights…"; problem.Text = await setup.ConfigureAsync(addresses.Text, cancel.Token) ?? ""; args.Cancel = problem.Text.Length != 0; }
+            catch (Exception) { problem.Text = "Could not save the connection."; }
+            finally { dialog.IsPrimaryButtonEnabled = true; dialog.IsSecondaryButtonEnabled = true; deferral.Complete(); }
+        };
+        dialog.SecondaryButtonClick += (_, args) =>
+        {
+            try { setup.Forget(); }
+            catch (Exception) { args.Cancel = true; problem.Text = "Could not remove the connection."; }
+        };
+        var result = await dialog.ShowAsync();
+        if (result is not (ContentDialogResult.Primary or ContentDialogResult.Secondary)) return false;
+        App.System.RestartLumen(); return true;
     }
 
     private async void OnPages(object sender, RoutedEventArgs e)

@@ -46,14 +46,38 @@ quiet text brush, with the same touch-friendly actions. Test the stock and impor
 - The Windows setup screens, native AOT publish, theming and physical devices need verification. The
   adapter is opt-in. Until real L530/L535 testing is successful, keep it experimental.
 
-## Next providers (research, not implemented)
+## Surplife and Xiaomi / Yeelight (experimental LAN adapters)
+
+Both appear in the existing **Settings → Lighting** dialog. Configure the lights in their original apps first.
+Enter the private IPv4 addresses of the bulbs (reserve them in the router), save and restart. Lumen checks
+identity and capabilities through local discovery and a read-only state request before saving; it never
+uses a cloud username or password for these adapters. After restart open Lights & groups. Both use a
+trusted local network only: these LAN protocols are unencrypted and not suitable for an exposed network.
+Device discovery uses a short UDP broadcast/multicast window, with results shared between simultaneous
+operations. Each command checks the selected device identity and address. Discovery is not cryptographic
+authentication; use a trusted LAN. State is polled every 15 seconds without overlapping poll cycles.
+
+- **Surplife:** supports the checksummed legacy Magic Home RGBCW 14-byte state / 9-byte command protocol,
+  model bytes 0x07 or 0x35 in static RGB or white mode. Newer wrapped protocols, addressable strips,
+  effects, single-white and Bluetooth-only models are explicitly not supported. Compatible firmware can
+  control power, colour, brightness and warm/cool channels. If the bulb is already off, turn it on before
+  editing its appearance to avoid a flash. This may limit saved off-state appearances in routines.
+- **Xiaomi / Yeelight:** uses the published Yeelight developer LAN protocol, not Xiaomi Home account
+  login. Only full-colour Wi-Fi lights advertising get_prop, set_power, set_bright, set_rgb and set_ct_abx
+  are eligible. Enable LAN Control on supported models. Other MIoT devices, gateways and Bluetooth or
+  Zigbee bulbs are out of scope. Firmware-dependent command limits and narrower colour-temperature
+  ranges may affect some devices. Editing appearance while a bulb is already off is not supported.
+- Both implementations need Windows CI, sample-mode visual checks and testing with actual compatible
+  hardware. No guarantee that a device paired to either phone app uses the selected protocol.
+
+## Provider scope and next steps
 
 | Platform | Direction | Open questions |
 | --- | --- | --- |
 | Meross | Existing cloud provider stays unchanged | Mixed-provider regression and account-expiry UX |
 | Tapo | Direct authenticated KLAP v2 LAN adapter | Test actual models and firmware; auto-discovery, alternate AES/HTTPS transports, dim-only capabilities |
-| Surplife | Some Wi-Fi bulbs use Magic Home/Flux LED over LAN; Bluetooth devices need a different adapter | Obtain exact models, Wi-Fi versus BLE, protocol version, verify status and colour-temperature control |
-| Xiaomi Mi Home | Xiaomi's official Xiaomi Home integration uses OAuth and MIoT. Local MIoT/miio depends on model, region and gateway. | Obtain model and account server region; use an authorised OAuth client/SDK or explicit device-local configuration. Do not borrow another app's OAuth credentials. |
+| Surplife | Experimental legacy RGBCW Magic Home LAN adapter | Test exact models; add wrapped and BLE protocols only when verified |
+| Xiaomi Mi Home | Experimental Yeelight full-colour LAN subset | Obtain actual model and account region for other MIoT devices. Implement broader cloud support using an authorised OAuth client/SDK. Do not borrow another app's OAuth credentials. |
 | Laser SmartHome / Connect SmartHome | Excluded: Laser directs developers to the Tuya platform for its smart-home API. Laser is also retiring its original app. | Reconsider only if a specific device has a verified non-Tuya control path. |
 | Amazon Alexa | Not a separate brand of the household's bulbs. The official Smart Home skill API allows Alexa to send directives to a provider, not a generic client to enumerate/control all devices linked to Alexa. | Keep voice control in Alexa; confirm need for a separate Lumen Alexa feature rather than guessing an undocumented account API. |
 | Smart Life / Tuya | Explicitly excluded | None |
@@ -67,14 +91,14 @@ separate option and needs agreement.
 1. Run all existing tests plus `dotnet test tests/Lumen.Tapo.Tests/Lumen.Tapo.Tests.csproj`.
    The new test project checks mixed provider IDs/routing and outage isolation, KLAP challenge and
    cipher vectors, signed response validation, authentication rejection, command format, RGB and
-   Kelvin conversion, discovery metadata, identity mismatch and identify restoration.
+   Kelvin conversion, discovery metadata, identity mismatch and identify restoration. Also run `dotnet test tests/Lumen.LanLights.Tests/Lumen.LanLights.Tests.csproj` for parser, packet, setup and identity tests.
 2. On Windows, build/publish using the README's release instructions. Meross-only setup,
    sample mode and settings must behave as before. Check Lighting settings with the default, light,
    dark, and imported themes; keyboard focus, screen reader names, touch targets, and both configured
    and unconfigured provider rows must remain readable and usable.
 3. On a test LAN, provision one L530/L535 in Tapo and enter the local IP in Lumen. Check power,
    brightness, blue/red/green, warm/cool white, identify, and externally initiated changes.
-   Check reconnect after unplugging/replugging, credential errors, wrong IP and changed DHCP lease.
+   Check reconnect after unplugging/replugging, credential errors, wrong IP and changed DHCP lease. Repeat for compatible Surplife and Yeelight bulbs; test rejected extended firmware and mixed groups of all configured providers.
 4. Mix a Tapo bulb and Meross bulb in a group and routine, pin the group, use undo/redo, restart,
    run the routine, disconnect each backend separately, then check backup/export and restoration.
    Do not restore a mixed-device backup to a fresh installation before the secondary provider
@@ -88,6 +112,8 @@ separate option and needs agreement.
 - [python-kasa KLAP transport documentation](https://python-kasa.readthedocs.io/en/latest/_modules/kasa/transports/klaptransport.html)
   (protocol behaviour reference; independent C# implementation with a deterministic cross-language test vector)
 - [Magic Home/Flux LED compatibility](https://www.home-assistant.io/integrations/flux_led/)
+- [Legacy Magic Home wire protocol and framing](https://github.com/Highsteads/MagicHome/blob/main/docs/PROTOCOL.md)
+- [Yeelight developer LAN protocol specification](https://www.yeelight.com/download/Yeelight_Inter-Operation_Spec.pdf)
 - [Xiaomi's official Xiaomi Home integration](https://github.com/XiaoMi/ha_xiaomi_home)
 - [Laser smart-home API (Tuya)](https://help.laserco.com.au/support/solutions/articles/51000414010-laser-smart-home-products-api-documentation)
 - [Laser SmartHome retirement](https://help.laserco.com.au/support/solutions/articles/51000527452-laser-smarthome-is-retiring-how-to-move-to-connect-smarthome)

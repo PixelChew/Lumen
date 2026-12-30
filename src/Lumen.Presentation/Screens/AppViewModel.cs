@@ -492,6 +492,7 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
     public bool HasPlace => _settings is { Latitude: not null, Longitude: not null };
     public string ThemeText => Themes.ActiveName;
     public ILocalBulbSetup? TapoSetup => _services.TapoSetup;
+    public ILanBulbSetup? LanSetup(string id) => _services.LanSetups?.FirstOrDefault(p => p.Id == id);
     public bool IsMerossSignedIn => _services.Account.IsSignedIn;
     public string AccountText => _services.Account.Email ?? (IsMerossSignedIn ? "Signed in" : "Signed out");
     public void ReconnectMeross() => OpenSetup(SetupReason.SignInAgain);
@@ -512,6 +513,12 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
             {
                 var count = tapo.Addresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
                 providers.Add(new("tapo", "Tapo", "Local network · experimental", composite?.ProviderStatus("tapo") ?? ConnectionStatus.SignedOut,
+                    count > 0, count == 0 ? "Add compatible bulbs" : $"{count} configured {(count == 1 ? "bulb" : "bulbs")}", count > 0 ? "Manage" : "Connect"));
+            }
+            foreach (var lan in _services.LanSetups ?? [])
+            {
+                var count = lan.Addresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
+                providers.Add(new(lan.Id, lan.Name, "Local network · experimental", composite?.ProviderStatus(lan.Id) ?? ConnectionStatus.SignedOut,
                     count > 0, count == 0 ? "Add compatible bulbs" : $"{count} configured {(count == 1 ? "bulb" : "bulbs")}", count > 0 ? "Manage" : "Connect"));
             }
             return providers;

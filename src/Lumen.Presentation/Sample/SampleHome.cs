@@ -41,7 +41,26 @@ public static class SampleHome
             new SamplePlaces(), new SampleSystem(), () => new SampleMusic(music, time, Fails("music")), new SampleCovers(), new SampleUpdates(update),
             // Writes and reads only the file picked.
             Backup: new Lumen.Services.Storage.BackupService(time, themes),
-            Picks: new SamplePicks(movies != "off"), Themes: themes);
+            Picks: new SamplePicks(movies != "off"), Themes: themes, TapoSetup: new SampleTapoSetup(),
+            LanSetups: [new SampleLanSetup("surplife", "Surplife"), new SampleLanSetup("xiaomi", "Xiaomi / Yeelight")]);
+    }
+
+    // Sample mode previews all provider rows without network access or stored credentials.
+    private sealed class SampleTapoSetup : ILocalBulbSetup
+    {
+        public string Addresses => "";
+        public Task<string?> ConfigureAsync(string addresses, string username, string password, CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
+        public void Forget() { }
+    }
+
+    private sealed class SampleLanSetup(string id, string name) : ILanBulbSetup
+    {
+        public string Id => id;
+        public string Name => name;
+        public string Instructions => "Sample mode does not connect to real lights.";
+        public string Addresses => "";
+        public Task<string?> ConfigureAsync(string addresses, CancellationToken ct = default) => Task.FromResult<string?>("Sample mode cannot connect to real lights.");
+        public void Forget() { }
     }
 
     private static IReadOnlyList<Routine> SampleRoutines(IReadOnlyList<(Light Light, LightState State, bool IsReachable)> shown)
