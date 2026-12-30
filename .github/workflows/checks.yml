@@ -69,8 +69,8 @@ jobs:
         include:
           - { tag: home, only: "home,pages" }
           - { tag: movies, only: "movies,title" }
-          - { tag: settings, only: "settings,updates,tour,backup" }
-          - { tag: setup, only: "setup-zip,setup-long,setup-old" }
+          - { tag: settings, only: "settings,tour" }
+          - { tag: setup, only: "setup" }
           - { tag: theme, only: "home,pages,themes", theme: themes/starter }
     steps:
       - uses: actions/checkout@v7

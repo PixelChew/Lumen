@@ -46,7 +46,6 @@ function Shot($name) {
   $script:n++; $bmp.Save((Join-Path $Out ('{0}-{1:000}-{2}.jpg' -f $Tag, $script:n, $name)), [System.Drawing.Imaging.ImageFormat]::Jpeg); $g.Dispose(); $bmp.Dispose()
   "shot $($script:n) $name"
 }
-$work = Join-Path $env:RUNNER_TEMP "lumen-$Tag"; New-Item -ItemType Directory -Force $work | Out-Null
 $script:failed = @()
 function Fail($what) {
   $script:failed += "$($script:section): $what"; Write-Host "FAIL $($script:section): $what"
@@ -81,9 +80,10 @@ function Swipe($fx1, $fy1, $fx2, $fy2) { $a = At $fx1 $fy1; $b = At $fx2 $fy2; [
 function Up { Swipe 0.6 0.9 0.6 0.25 }
 function Down { Swipe 0.6 0.3 0.6 0.95 }
 function SendText($text) { [System.Windows.Forms.SendKeys]::SendWait($text); Start-Sleep -Milliseconds 900 }
+# Swipes along the titles, because sliders lower down take a sideways swipe for themselves.
 function GoTo($marker) {
-  for ($i = 0; $i -lt 7 -and -not (Find $marker); $i++) { Swipe 0.85 0.5 0.35 0.5 }
-  for ($i = 0; $i -lt 7 -and -not (Find $marker); $i++) { Swipe 0.4 0.5 0.9 0.5 }
+  for ($i = 0; $i -lt 7 -and -not (Find $marker); $i++) { Swipe 0.85 0.15 0.35 0.15 }
+  for ($i = 0; $i -lt 7 -and -not (Find $marker); $i++) { Swipe 0.4 0.15 0.9 0.15 }
   if (-not (Find $marker)) { Fail "page not reached: $marker" }
 }
 function Launch($extra) {
@@ -98,7 +98,6 @@ function Launch($extra) {
   $script:win = $script:root.Current.BoundingRectangle
   "window $($script:win.Width)x$($script:win.Height)"
 }
-function Stop-App { if ($script:app -and -not $script:app.HasExited) { Stop-Process -Id $script:app.Id; Start-Sleep 2 } }
 function CloseNews { Start-Sleep 2; for ($i = 0; $i -lt 6 -and (Find "What's new") -and (Find 'Close'); $i++) { [void](Tap 'Close'); Start-Sleep 1 } }
 # Sample mode starts a new log at each launch, so it is read before the next one.
 function CheckLog {
@@ -122,25 +121,7 @@ function Section($name, [scriptblock]$body, $extra = @()) {
   catch { Fail "$_"; try { Shot "error-$name" } catch {} }
   Stop-App
 }
-# Uses the Windows file picker.
-function Choose($button, $path) {
-  if (-not (Tap $button)) { return }
-  Start-Sleep 2
-  if ([Touch]::Title() -notmatch '^(Open|Save As)$') { Fail "$button opened no file picker"; Shot 'no-picker'; return }
-  SendText "$path{ENTER}"; Start-Sleep 3
-  if ([Touch]::Title() -match '^(Open|Save As|Confirm Save As)$') { Fail "$button left the file picker open"; Shot 'picker-stuck'; SendText '{ESC}{ESC}' }
-}
-
-# An old 1.1.2 backup: two lights of the sample account.
-$old = Join-Path $work 'old-112.lumenbackup'
-$themeJson = if ($Theme) { ', "themeId": "' + (Split-Path $Theme -Leaf) + '"' } else { '' }
-Set-Content $old -Encoding ascii ('{"app":"Lumen","formatVersion":1,"createdAt":"2026-12-29T10:00:00+00:00","appVersion":"1.1.2","settings":{"lights":[{"id":"l1","name":"Old backup lamp","bulbIds":["sample-floor-lamp-1"]},{"id":"l2","name":"Old backup desk","bulbIds":["sample-desk-lamp-1"]}],"pinnedLightIds":["l1","l2"],"placeName":"Newcastle","latitude":0,"longitude":0' + $themeJson + '}}')
 $script:ran = 0
-$long = Join-Path $work 'long.lumenbackup'
-$many = @('{"id":"l0","name":"Floor lamp","bulbIds":["sample-floor-lamp-1"]}') + (1..60 | ForEach-Object { '{"id":"x' + $_ + '","name":"Upstairs reading corner lamp number ' + $_ + '","bulbIds":["gone-' + $_ + '"]}' })
-Set-Content $long -Encoding ascii ('{"app":"Lumen","formatVersion":1,"createdAt":"2026-12-29T10:00:00+00:00","appVersion":"1.1.2","settings":{"lights":[' + ($many -join ',') + ']}}')
-$junk = Join-Path $work 'junk.lumenbackup'; Set-Content $junk 'this is not a backup' -Encoding ascii
-$zip = Join-Path $work 'new.lumenbackup'
 
 Section 'home' {
   Shot 'home'
@@ -160,7 +141,7 @@ Section 'pages' {
   GoTo 'Restart Lumen'; Shot 'system'
   if (Tap 'Activity log') { Shot 'log'; Swipe 0.5 0.7 0.5 0.3; Shot 'log-end'; if (Tap 'Problems only') { Shot 'log-problems' }; [void](Tap 'Close') }
   foreach ($b in 'Restart Lumen', 'Exit Lumen', 'Restart device', 'Shut down device') { if (Tap $b) { Shot ($b.ToLower().Replace(' ', '-')); if (-not (Tap 'Cancel' -Optional)) { TapAt 0.05 0.5 } } }
-  if (Tap 'Suggest a feature') { Shot 'suggest'; [void](Tap 'Close') }
+  if (Tap 'Suggest a feature') { Shot 'suggest'; [void](Tap 'Cancel') }
   if (Tap "What's new") { Shot 'whats-new'; [void](Tap 'Close') }
 }
 Section 'movies' {
@@ -205,76 +186,43 @@ Section 'title' {
 function OpenSettings { if (Tap 'System') { [void](Tap 'Lumen settings') } }
 Section 'settings' {
   OpenSettings; Shot 'settings'; Up; Shot 'settings-end'; Down; Down
-  if (Tap 'Meross account') { Shot 'account'; if (Tap 'Sign out') { Shot 'sign-out-question'; TapAt 0.05 0.9 }; [void](Tap 'Meross account') }
+  if (Tap 'Meross account') { Shot 'account'; if (Tap 'Sign out') { Shot 'signed-out' }; Launch @(); CloseNews; OpenSettings }
   if (Tap 'Speaker') { Shot 'speakers'; TapAt 0.05 0.9 }
   if (Tap 'Movies & TV') { Shot 'movies-key'; [void](Tap 'Close') }
   if (Tap 'Page order') { Shot 'page-order'; [void](Tap 'Cancel') }
   Up
-  if (Tap 'Updates') {
-    Shot 'updates'; Flip 'Install updates automatically'; Shot 'updates-off'; [void](Tap 'Close')
-    if (Tap 'Updates') { Shot 'updates-reopened'; Flip 'Install updates automatically'; if (Tap "What's new") { Shot 'updates-whats-new' }; [void](Tap 'Close') }
-  }
+  if (Tap 'Updates') { Shot 'updates'; if (Tap "What's new") { Shot 'updates-whats-new' }; [void](Tap 'Close') }
   Launch @(); CloseNews; OpenSettings
   if (Tap 'Weather location') { Shot 'place'; if (Tap 'Town') { SendText 'Newc'; Start-Sleep 2; Shot 'place-typed' }; TapAt 0.05 0.9; if (-not (Tap 'Back' -Optional)) { [void](Tap 'Done' -Optional) }; Shot 'place-back' }
   Launch @(); CloseNews; OpenSettings
   if (Tap 'Lights & groups') { Shot 'setup-choose'; Up; Up; Shot 'setup-choose-end'; if (Tap 'Next') { Shot 'setup-group'; Up; Shot 'setup-group-end'; [void](Tap 'Back') }; [void](Tap 'Back'); Shot 'setup-left' }
 }
-Section 'updates' {
-  OpenSettings; Up
-  if (Tap 'Updates') {
-    Shot 'updates'; Flip 'Install updates automatically'; Shot 'updates-off'; [void](Tap 'Close')
-    if (Tap 'Updates') { Shot 'updates-reopened'; Flip 'Install updates automatically'; Shot 'updates-on-again'; [void](Tap 'Close') }
-  }
-}
 Section 'tour' {
   OpenSettings; Up
   if (Tap 'Replay tour') { for ($i = 1; $i -le 12; $i++) { Shot "tour-$i"; if (-not (Tap 'Next' -Optional)) { break } }; if (-not (Tap 'Done' -Optional)) { [void](Tap 'Skip' -Optional) }; Shot 'after-tour' }
 }
-Section 'backup' {
-  OpenSettings; Up
-  if (Tap 'Backup & restore') {
-    Shot 'backup'
-    Choose 'Export backup' $zip; Shot 'exported'
-    "zip exists: $(Test-Path $zip) $((Get-Item $zip -ErrorAction SilentlyContinue).Length)"
-    Choose 'Restore backup' $old; Shot 'old-confirm'
-    if (Tap 'Restore') { Start-Sleep 3; Shot 'old-restored' }
-    [void](Tap 'Close')
-    [void](Tap 'Back'); GoTo 'Select'; Shot 'home-after-old'
-    OpenSettings; Up
-    if (Tap 'Backup & restore') {
-      Choose 'Restore backup' $zip; Shot 'zip-confirm'
-      if (Tap 'Restore') { Start-Sleep 4; Shot 'zip-restored' }
-      [void](Tap 'Close')
-      [void](Tap 'Back'); GoTo 'Select'; Shot 'home-after-zip'
-      OpenSettings; Up; if (Tap 'Backup & restore') { Choose 'Restore backup' $junk; Shot 'junk-in-settings'; [void](Tap 'Close') }
-    }
-  }
-}
-function ToChoose {
+# Choose lights, group them and finish. Backup and restore is not offered in sample mode, so the unit tests cover it.
+Section 'setup' {
   Shot 'welcome'
   if (Tap 'Get started') {
-    Shot 'sign-in'
     # Made-up values: the sample account takes anything and sends nothing.
     $edit = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Edit)
-    $box = $script:root.FindAll('Descendants', $edit) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -First 1
+    for ($i = 0; $i -lt 10 -and -not ($box = $script:root.FindAll('Descendants', $edit) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -First 1); $i++) { Start-Sleep 1 }
+    Shot 'sign-in'
     if ($box) { TapE $box; SendText 'test@example.com{TAB}sample{ENTER}' } else { Fail 'no email box' }
-    Start-Sleep 4; Shot 'first-choose'
+    Start-Sleep 4; Shot 'choose'
+    Up; Up; Shot 'choose-end'; Down; Down
+    if (Tap 'Next') {
+      Shot 'group'
+      if (Tap 'Done') { Start-Sleep 2; Shot 'after-setup'; [void](Tap 'Skip' -Optional); Shot 'first-home' }
+    }
   }
-}
-foreach ($case in @(@('zip', $zip), @('long', $long), @('old', $old))) {
-  Section "setup-$($case[0])" {
-    ToChoose
-    if ($case[0] -eq 'zip') { Choose 'Restore backup' $junk; Shot 'first-junk'; Up; Up; Shot 'first-choose-end'; Down; Down }
-    Choose 'Restore backup' $case[1]; Start-Sleep 2; Shot "first-restored-$($case[0])"
-    Up; Up; Shot "first-restored-$($case[0])-end"
-    if (Tap 'Done') { Start-Sleep 2; Shot "first-after-$($case[0])"; [void](Tap 'Skip' -Optional); Shot "first-home-$($case[0])" }
-  } @('--view', 'setup')
-}
+} @('--view', 'setup')
 Section 'themes' {
   OpenSettings
   if (Tap 'Theme') {
     Shot 'themes'; Swipe 0.5 0.7 0.5 0.35; Shot 'themes-end'
-    if (Tap 'Remove' -Optional) { Shot 'remove-question'; if (Tap 'Remove theme') { Start-Sleep 2; Shot 'removed' } }
+    if (Tap 'Remove' -Optional) { Start-Sleep 2; Shot 'removed' }
     [void](Tap 'Close'); Shot 'settings-after-themes'
   }
 }
