@@ -80,10 +80,16 @@ function Swipe($fx1, $fy1, $fx2, $fy2) { $a = At $fx1 $fy1; $b = At $fx2 $fy2; [
 function Up { Swipe 0.6 0.9 0.6 0.25 }
 function Down { Swipe 0.6 0.3 0.6 0.95 }
 function SendText($text) { [System.Windows.Forms.SendKeys]::SendWait($text); Start-Sleep -Milliseconds 900 }
-# Swipes along the titles, because sliders lower down take a sideways swipe for themselves.
+# Moves with the arrows beside the page dots. A swipe is not used, because sliders take it on some pages.
+function Arrow($id) {
+  $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::AutomationIdProperty), $id
+  $e = $script:root.FindFirst('Descendants', $c)
+  if ($e -and $e.Current.IsEnabled -and -not $e.Current.IsOffscreen) { TapE $e; return $true }
+  return $false
+}
 function GoTo($marker) {
-  for ($i = 0; $i -lt 7 -and -not (Find $marker); $i++) { Swipe 0.85 0.15 0.35 0.15 }
-  for ($i = 0; $i -lt 7 -and -not (Find $marker); $i++) { Swipe 0.4 0.15 0.9 0.15 }
+  for ($i = 0; $i -lt 7 -and -not (Find $marker) -and (Arrow 'NextPageButton'); $i++) {}
+  for ($i = 0; $i -lt 7 -and -not (Find $marker) -and (Arrow 'PreviousPageButton'); $i++) {}
   if (-not (Find $marker)) { Fail "page not reached: $marker" }
 }
 function Launch($extra) {
@@ -133,6 +139,8 @@ Section 'home' {
   TapAt 0.19 0.91; Shot 'edit-colours'
 }
 Section 'pages' {
+  # One real swipe between pages, from Home to Routines.
+  Swipe 0.85 0.5 0.35 0.5; if (-not (Find 'Edit routine')) { Fail 'a swipe did not turn the page' }
   GoTo 'Edit routine'; Shot 'routines'
   if (Tap 'Edit routine') { Shot 'routine-lights'; if (Tap 'Schedule') { Shot 'routine-schedule' }; if (Tap 'Delete') { Shot 'routine-delete-question'; TapAt 0.05 0.5 }; [void](Tap 'Cancel'); Shot 'routines-after' }
   GoTo 'Show album art full screen'; Shot 'music'
@@ -142,7 +150,6 @@ Section 'pages' {
   if (Tap 'Activity log') { Shot 'log'; Swipe 0.5 0.7 0.5 0.3; Shot 'log-end'; if (Tap 'Problems only') { Shot 'log-problems' }; [void](Tap 'Close') }
   foreach ($b in 'Restart Lumen', 'Exit Lumen', 'Restart device', 'Shut down device') { if (Tap $b) { Shot ($b.ToLower().Replace(' ', '-')); if (-not (Tap 'Cancel' -Optional)) { TapAt 0.05 0.5 } } }
   if (Tap 'Suggest a feature') { Shot 'suggest'; [void](Tap 'Cancel') }
-  if (Tap "What's new") { Shot 'whats-new'; [void](Tap 'Close') }
 }
 Section 'movies' {
   GoTo 'View genres'; Shot 'movies'
@@ -214,7 +221,11 @@ Section 'setup' {
     Up; Up; Shot 'choose-end'; Down; Down
     if (Tap 'Next') {
       Shot 'group'
-      if (Tap 'Done') { Start-Sleep 2; Shot 'after-setup'; [void](Tap 'Skip' -Optional); Shot 'first-home' }
+      # Whatever steps are left, up to Home.
+      for ($i = 1; $i -le 5 -and -not (Find 'Edit Home'); $i++) {
+        foreach ($b in 'Next', 'Done', 'Skip') { if (Tap $b -Optional) { Start-Sleep 2; Shot "setup-$i"; break } }
+      }
+      if (-not (Find 'Edit Home')) { Fail 'setup did not reach Home' }
     }
   }
 } @('--view', 'setup')
