@@ -23,6 +23,10 @@ Lumen isn't signed, so Windows may show a warning. Choose **More info**, then **
 
 Updates install overnight. You can turn that off in Lumen.
 
+## Additional lighting providers
+
+Experimental local Tapo support and the remaining provider roadmap are described in [Lighting providers](docs/lighting-providers.md). Meross remains the default.
+
 ## Build
 
 You need Windows 11, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and the [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with **Desktop development with C++**.

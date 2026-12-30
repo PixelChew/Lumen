@@ -77,7 +77,7 @@
         <Grid Width="560" Margin="0,157,0,0" Padding="31" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
               BorderThickness="1" CornerRadius="8" Visibility="{x:Bind Is(Setup.Step, 'NoLights'), Mode=OneWay}">
             <StackPanel Spacing="16">
-                <TextBlock FontSize="18" TextWrapping="Wrap" Text="Add your lights in the Meross app, then try again" />
+                <TextBlock FontSize="18" TextWrapping="Wrap" Text="{x:Bind Setup.NoLightsText}" />
                 <Button Height="48" Margin="0,14,0,0" HorizontalAlignment="Stretch" FontSize="18" FontWeight="SemiBold" Style="{StaticResource AccentButtonStyle}" Content="Try again" Click="{x:Bind Setup.TryAgain}"
                         IsEnabled="{x:Bind local:Ui.Not(Setup.IsBusy), Mode=OneWay}" />
                 <Button Height="48" HorizontalAlignment="Stretch" FontSize="18" Content="Use another account" Click="OnOtherAccount" />
@@ -99,9 +99,12 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <CheckBox MinWidth="32" MinHeight="44" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind Name, Mode=OneWay}" IsChecked="{x:Bind local:SetupUi.Tick(IsChosen), Mode=TwoWay, BindBack=SetChosen}" />
+                            <CheckBox MinWidth="32" MinHeight="44" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind SelectionLabel, Mode=OneWay}" IsChecked="{x:Bind local:SetupUi.Tick(IsChosen), Mode=TwoWay, BindBack=SetChosen}" />
                             <controls:LightIcon Grid.Column="1" Width="64" Height="64" GlyphSize="27" Look="{x:Bind Icon, Mode=OneWay}" />
-                            <TextBox Grid.Column="2" Height="48" Padding="16,10" VerticalAlignment="Center" FontSize="18" AutomationProperties.Name="Name" Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                                <TextBlock FontSize="15" Foreground="{StaticResource QuietTextBrush}" Text="{x:Bind ProviderName}" Visibility="{x:Bind local:SetupUi.HasText(ProviderName)}" />
+                                <TextBox Height="48" Padding="16,10" FontSize="18" AutomationProperties.Name="Name" Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
                             <Button Grid.Column="3" Width="112" Height="48" FontSize="18" Content="Blink" Click="{x:Bind Blink}" />
                         </Grid>
                     </DataTemplate>

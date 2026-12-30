@@ -85,3 +85,12 @@ public interface ISecretStore
     void Write(string name, string value);
     void Delete(string name);
 }
+
+/// <summary>Optional setup for a locally addressed lighting backend. Credentials are never part of Settings
+/// or a backup. Replacing the connection takes effect at the next launch.</summary>
+public interface ILocalBulbSetup
+{
+    string Addresses { get; }
+    Task<string?> ConfigureAsync(string addresses, string username, string password, CancellationToken ct = default);
+    void Forget();
+}

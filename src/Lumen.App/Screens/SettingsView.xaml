@@ -28,37 +28,16 @@
         <TextBlock Margin="0,74,36,0" HorizontalAlignment="Right" FontSize="18" Opacity="0.8" Text="{x:Bind local:AppInfo.VersionText}" />
         <ScrollViewer Margin="0,156,0,0">
             <StackPanel x:Name="Rows" Margin="32,0,32,33" Spacing="9">
-                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Lights &amp; groups" Click="{x:Bind App.ChangeLights}">
+                <Button Style="{StaticResource RowStyle}" AutomationProperties.Name="Lighting" Click="OnLighting">
                     <Grid>
                         <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xEA80;" />
                         <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
-                            <TextBlock FontSize="20" Text="Lights &amp; groups" />
+                            <TextBlock FontSize="20" Text="Lighting" />
                             <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.LightsText, Mode=OneWay}" />
                         </StackPanel>
                         <FontIcon HorizontalAlignment="Right" FontSize="16" Glyph="&#xE76C;" />
                     </Grid>
                 </Button>
-                <Expander x:Name="Account" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Meross account">
-                    <Expander.Resources>
-                        <StaticResource x:Key="ExpanderHeaderBackground" ResourceKey="RowBrush" />
-                        <StaticResource x:Key="ExpanderContentBackground" ResourceKey="RowBrush" />
-                        <StaticResource x:Key="ExpanderHeaderBorderBrush" ResourceKey="CardStrokeBrush" />
-                        <StaticResource x:Key="ExpanderContentBorderBrush" ResourceKey="CardStrokeBrush" />
-                    </Expander.Resources>
-                    <Expander.Header>
-                        <Grid x:Name="AccountHeader" Height="78" Margin="4,0,0,0">
-                            <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xE77B;" />
-                            <StackPanel Margin="42,0,0,0" VerticalAlignment="Center">
-                                <TextBlock FontSize="20" Text="Meross account" />
-                                <TextBlock FontSize="16" Opacity="0.8" Text="{x:Bind App.AccountText, Mode=OneWay}" />
-                            </StackPanel>
-                        </Grid>
-                    </Expander.Header>
-                    <Grid Margin="46,-4,6,-4">
-                        <TextBlock VerticalAlignment="Center" FontSize="18" Text="Signed in" />
-                        <Button Height="48" HorizontalAlignment="Right" Padding="24,0" FontSize="18" Content="Sign out" Click="OnSignOut" />
-                    </Grid>
-                </Expander>
                 <Button x:Name="Speaker" Style="{StaticResource RowStyle}" AutomationProperties.Name="Speaker" Click="OnSpeaker">
                     <Grid>
                         <FontIcon HorizontalAlignment="Left" FontSize="24" Glyph="&#xEC4F;" />

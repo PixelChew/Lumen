@@ -38,6 +38,7 @@
   <ItemGroup>
     <ProjectReference Include="../Lumen.Core/Lumen.Core.csproj" />
     <ProjectReference Include="../Lumen.Meross/Lumen.Meross.csproj" />
+    <ProjectReference Include="../Lumen.Tapo/Lumen.Tapo.csproj" />
     <ProjectReference Include="../Lumen.Music/Lumen.Music.csproj" />
     <ProjectReference Include="../Lumen.Services/Lumen.Services.csproj" />
     <ProjectReference Include="../Lumen.Presentation/Lumen.Presentation.csproj" />

@@ -491,7 +491,32 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
     public string PlaceText => _settings.PlaceName ?? "Not set";
     public bool HasPlace => _settings is { Latitude: not null, Longitude: not null };
     public string ThemeText => Themes.ActiveName;
-    public string AccountText => _services.Account.Email ?? (_services.Account.IsSignedIn ? "Signed in" : "Signed out");
+    public ILocalBulbSetup? TapoSetup => _services.TapoSetup;
+    public bool IsMerossSignedIn => _services.Account.IsSignedIn;
+    public string AccountText => _services.Account.Email ?? (IsMerossSignedIn ? "Signed in" : "Signed out");
+    public void ReconnectMeross() => OpenSetup(SetupReason.SignInAgain);
+
+    // Snapshot individual backends rather than the aggregate room status. No network request or secret read.
+    public IReadOnlyList<LightingProviderSummary> LightingProviders
+    {
+        get
+        {
+            var composite = _services.Bulbs as CompositeBulbService;
+            var providers = new List<LightingProviderSummary>
+            {
+                new("meross", "Meross", "Cloud account", IsMerossSignedIn
+                    ? composite?.ProviderStatus("") ?? _services.Bulbs.Status : ConnectionStatus.SignedOut,
+                    IsMerossSignedIn, IsMerossSignedIn ? AccountText : "Sign in to Meross", IsMerossSignedIn ? "Manage" : "Sign in")
+            };
+            if (TapoSetup is { } tapo)
+            {
+                var count = tapo.Addresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
+                providers.Add(new("tapo", "Tapo", "Local network · experimental", composite?.ProviderStatus("tapo") ?? ConnectionStatus.SignedOut,
+                    count > 0, count == 0 ? "Add compatible bulbs" : $"{count} configured {(count == 1 ? "bulb" : "bulbs")}", count > 0 ? "Manage" : "Connect"));
+            }
+            return providers;
+        }
+    }
 
     public bool DimScreen
     {
@@ -819,7 +844,8 @@ public sealed partial class AppViewModel : ObservableObject, IAsyncDisposable
         catch (Exception e)
         {
             Log.Warning("Lights", "Could not list the lights", e);
-            worked = false;
+            // An incomplete inventory must not prevent an already-connected secondary provider from working.
+            worked = _services.Bulbs is CompositeBulbService && _services.Bulbs.Status == ConnectionStatus.Connected;
         }
         var read = new TaskCompletionSource();
         _ui.Post(async () =>
